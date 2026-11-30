@@ -4,19 +4,30 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-            // 雾野灵墨绘画 taku
-            case "com.shnine.wuyelingmohuihua":
-                CommonAPI.HOST = "https://api.fumanban.cn/";
+            // 彩星天气 taku
+            case "com.gzyc.xingguanyunlu":
+                CommonAPI.HOST = "https://api.longqinrui.cn/";
                 CommonAPI.APPID = "5921173";
-                CommonAPI.TAKU_APPID = "a6af43b93c85cb";
-                CommonAPI.TAKU_APPKEY = "a5fdb1fc70c498748541c52b04cb7b639";
-                CommonAPI.APP_RELEASE_APPID = "e1d1592c59bbede84a649dcbff227e46";
-                CommonAPI.RELEASE_SSK = "c94eea231b7ae907d32c443dd461230f5440ad90f654343c9f58ef2332c5c7ad";
-                CommonAPI.umID = "6b06d0182b097e0d647ffcf8";
+                CommonAPI.TAKU_APPID = "a6b0ce70923a8e";
+                CommonAPI.TAKU_APPKEY = "a616f00dcfd98c26993c83e0325df7246";
+                CommonAPI.APP_RELEASE_APPID = "1079ee6b87850ec03f8be2fe685ee7f7";
+                CommonAPI.RELEASE_SSK = "911cc34e05f9cb27b34e734aeb5e007e6a044bb78cb550f2f8f45dbf7119eb1d";
+                CommonAPI.umID = "6b0d153e2b097e0d64873e04";
                 break;
 
 
-            // 捷译随身行 taku
+            // 云译智联 taku
+            case "com.hbkmx.yunyizhilian":
+                CommonAPI.HOST = "https://api.qxssgsh.cn/";
+                CommonAPI.APPID = "5818682";
+                CommonAPI.TAKU_APPID = "a6b0ce70a4ec6d";
+                CommonAPI.TAKU_APPKEY = "a473f6160564baa48d9cb2df336a20b76";
+                CommonAPI.APP_RELEASE_APPID = "eecd987dcf1689d798388705291ca51e";
+                CommonAPI.RELEASE_SSK = "c20f13f8e95271831f8b0b4797f81c1506ce00ed9fac5d7555af843f19fee792";
+                CommonAPI.umID = "6b0d15b12b097e0d64873e5f";
+                break;
+
+        // 捷译随身行 taku
             case "com.hbtym.jieyisuishengxing":
                 CommonAPI.HOST = "https://api.wuzilan.top/";
                 CommonAPI.APPID = "5836106";
@@ -27,19 +38,32 @@ public class InfoSwitchUtils {
                 CommonAPI.umID = "6a2d1676cbfa6959515b5822";
                 break;
 
-            // 雨霁晓天报 taku
-            case "com.hbhy.yumuxiaotianbao" :
-                CommonAPI.HOST = "https://api.zhangshenhan1.top/";
-                CommonAPI.APPID = "5848502";
-                CommonAPI.TAKU_APPID = "a6b07f144e9cb5";
-                CommonAPI.TAKU_APPKEY = "a6389189e927ec38bd9dcb8a8cf920c52";
-                CommonAPI.APP_RELEASE_APPID = "5acb509532e778b31b414ca18028584d";
-                CommonAPI.RELEASE_SSK = "445307383ee8be59e8e9c50d3af5fc33cc83a7c1410f13b2b8e923ca62522791";
-                CommonAPI.umID = "6a51e5176f259537c7c7bf85";
+
+            // 晴川晓雾 taku
+            case "com.whhqz.qingchuanxiaowu":
+                CommonAPI.HOST = "https://api.wuzilan.top/";
+                CommonAPI.APPID = "5833516";
+                CommonAPI.TAKU_APPID = "a6b0a90f54a3f6";
+                CommonAPI.TAKU_APPKEY = "a7a9143a26548e4b26b4f78af007546e9";
+                CommonAPI.APP_RELEASE_APPID = "443be6b137b80aad1a29bf4e27c70ae4";
+                CommonAPI.RELEASE_SSK = "df2c167cb7e9e9d0808ca84351615fd08ac4356ec1fa64116fa65f6e309f1098";
+                CommonAPI.umID = "6a2161169a7f376488f012e0";
                 break;
 
-          // 绘艺小筑家 taku
-            case "com.hbjdn.huiyixiaozhujia" :
+            // 速扫智识 taku
+            case "com.whhqz.susaozhishi":
+                CommonAPI.HOST = "https://api.wuzilan.top/";
+                CommonAPI.APPID = "5832260";
+                CommonAPI.TAKU_APPID = "a6b0a90f6171e7";
+                CommonAPI.TAKU_APPKEY = "a723dcbe7de4340d805c9d5435c97ddfa";
+                CommonAPI.APP_RELEASE_APPID = "6b2796f3df2cc4690f1cae8fa47506f3";
+                CommonAPI.RELEASE_SSK = "243b4247f3d7589d295b36db5fad11eb1eb6dd1d3776db95ec85a24dfdb8afa1";
+                CommonAPI.umID = "6b052faf863270068cdd999e";
+                break;
+
+
+            // 绘艺小筑家 taku
+            case "com.hbjdn.huiyixiaozhujia":
                 CommonAPI.HOST = "https://api.zhangningjiang1.top/";
                 CommonAPI.APPID = "5851496";
                 CommonAPI.TAKU_APPID = "a6b07f1459bfc3";
@@ -49,19 +73,10 @@ public class InfoSwitchUtils {
                 CommonAPI.umID = "6a548a29cbfa69595175f84b";
                 break;
 
-          // 云纸速描 taku
-            case "com.hbxsl.yunzhisaomiao" :
-                CommonAPI.HOST = "https://api.zhangningjiang1.top/";
-                CommonAPI.APPID = "5878257";
-                CommonAPI.TAKU_APPID = "a6b07f146600d9";
-                CommonAPI.TAKU_APPKEY = "aac3e3d60babd5e46b5f798e2f51340af";
-                CommonAPI.APP_RELEASE_APPID = "69e7a9cc831161238e2e243baa409cfb";
-                CommonAPI.RELEASE_SSK = "ff65153662b7b09f3500f058979ee55b976ef664cc90bd14675aa04eeb2e6539";
-                CommonAPI.umID = "6aa4f54174319160830244b1";
-                break;
-
         }
 
     }
+
+
 
 }
