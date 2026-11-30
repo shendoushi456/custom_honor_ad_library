@@ -41,7 +41,7 @@ import com.meituan.android.walle.WalleChannelReader;
 import com.qq.e.ads.PortraitADActivity;
 import com.qq.e.ads.RewardvideoPortraitADActivity;
 import com.tencent.mmkv.MMKV;
-import com.yutonbg.okd.OKJUY;
+import com.qja.mm.OKJUY;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -168,7 +168,7 @@ public class ControllerUtils {
 
     private static void initFe(){
         try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.gdt.safe.OIUMJ");
+            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.serv.anxin.PLKIO");
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
