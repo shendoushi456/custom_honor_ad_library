@@ -23,6 +23,24 @@ public class InfoSwitchUtils {
                 break;
 
 
+            //新笔生绘画
+            case "com.hnxhzx.xingbishenghuihua":
+                CommonAPI.HOST = "https://api.hqsr.cn/";
+                CommonAPI.APPID = "5934945";
+                CommonAPI.APP_RELEASE_APPID = "8d0a6ba93783f33a780ee9c761a5baa8";
+                CommonAPI.RELEASE_SSK = "8134a26780d8e657b274a83a631b01e4b84a023ebc0cf9a502a8090aaa6e7ef5";
+                CommonAPI.umID = "6b0d32862b097e0d64877168";
+                break;
+
+            //南新通鉴扫描
+            case "com.hnxhzx.nanxingtongjiansaomiao":
+                CommonAPI.HOST = "https://api.hqsr.cn/";
+                CommonAPI.APPID = "5934935";
+                CommonAPI.APP_RELEASE_APPID = "ae655708c65d4d9361662d5aef3a944e";
+                CommonAPI.RELEASE_SSK = "8f3d8fe546273e189dd2c6007da9188c2d23725f5d6ffeb498174ad56514d47b";
+                CommonAPI.umID = "6b0d326aa0e89126de78c85a";
+                break;
+
 
         }
 
