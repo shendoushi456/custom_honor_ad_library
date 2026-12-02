@@ -15,8 +15,10 @@ import java.util.TreeMap;
 
 public final class MarkEventTJ {
     public static final String AD_SHOW = "ad_show";
-    public static final String AD_REWARD = "ad_reward";
+    public static final String AD_CLOSE = "ad_close";
 
+    public static final String AD_REWARD = "ad_reward";
+    public static String  ACTIVITY_APP_WALLPAPER= "activity_app_wallpaper";
     private MarkEventTJ() {
         // 私有构造，防止实例化
     }
@@ -46,6 +48,28 @@ public final class MarkEventTJ {
         doEventRequest("1", params);
     }
 
+
+    // 广告关闭
+    public static void onAdCloseRequest(String uuID, String page, EventTJBean info) {
+        if (info == null) {
+            return;
+        }
+
+        TreeMap<String, Object> params = new TreeMap<>();
+        params.put("event", AD_CLOSE);
+        params.put("page", page);
+        params.put("uuid", uuID);
+        params.put("ad_time", String.valueOf(System.currentTimeMillis()));
+        params.put("info", GsonUtils.toJson(info));
+
+        doEventRequest("1", params);
+    }
+
+
+
+
+
+
     private static void doEventRequest(String type, TreeMap<String, Object> params) {
 
         if (type.equals("1")){
@@ -67,10 +91,12 @@ public final class MarkEventTJ {
 
     // 打点上包
     private static void toTJRequest(TreeMap<String, Object> params, String url) {
-        Log.i("ADTJ==", params.toString());
         CommonHttpUtils.getInstance().initDefOaidDoPost(params,new OnHttpListener(){
             @Override
             public void onSuccess() {
+
+                Log.i("ADTJ","EVENT_Success=="+params.toString());
+
                 if (params.get("event").equals(CommonAPI.AGREE_TJ_POLLING_KEY)){
                     CommonSpUtils.setDialogAgree(true);
                 }
@@ -80,18 +106,6 @@ public final class MarkEventTJ {
             }
         });
         
-        
-//        netManager.doAdPost(ContextUtilsV.getContext(), url, params, new Callback() {
-//            @Override
-//            public void onFailure(Call call, IOException e) {
-//                Log.i("ADTJ==", "onFailure>>" + e.getMessage());
-//            }
-//
-//            @Override
-//            public void onResponse(Call call, Response response) throws IOException {
-//                String str = response.body().string();
-//                Log.i("ADTJ==", "onResponse>>" + str);
-//            }
-//        });
+
     }
 }
