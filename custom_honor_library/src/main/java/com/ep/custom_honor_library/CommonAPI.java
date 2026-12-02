@@ -18,7 +18,8 @@ public class CommonAPI {
 
     public static int HOUR_TURN_TIME = 1;
     public static int AD_AUTO_CLOSE_TIME = 5;
-
+    public static int MULTI_ADREQUEST_TIMEOUT= 10;
+    public static String CONFIG_LIST_TYPE = "sigmob";
 
     public static ArrayList<Integer> timeCountList = new ArrayList<>();
     public static ArrayList<Integer> timerMinuteList = new ArrayList<>();

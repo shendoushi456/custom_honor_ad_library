@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import java.io.Serializable;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.List;
 
 public class AdBean implements Serializable {
 
@@ -62,6 +63,8 @@ public class AdBean implements Serializable {
         public String gm_id;
         public String taku_id;
         public String placement_id;
+        // 多tobid聚合广告取ecpm最高值 sigmobIds
+        public List<String> sigmobIds;
         public String type;
         public String key;
         public String allName;
@@ -112,6 +115,14 @@ public class AdBean implements Serializable {
 
         public void setAllName(String allName) {
             this.allName = allName;
+        }
+
+        public List<String> getSigmobIds() {
+            return sigmobIds;
+        }
+
+        public void setSigmobIds(List<String> sigmobIds) {
+            this.sigmobIds = sigmobIds;
         }
     }
 }

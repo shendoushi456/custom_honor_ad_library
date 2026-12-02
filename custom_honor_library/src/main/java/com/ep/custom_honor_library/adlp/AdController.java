@@ -15,12 +15,19 @@ import com.ep.custom_honor_library.tobid.SigMobMediaSplashAd;
 import com.ep.custom_honor_library.utils.DefAPIUtils;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.CustomLogUtils;
+import android.text.TextUtils;
+
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class AdController {
 
 
     public static Handler handler = new Handler(Looper.getMainLooper());
+    // 多聚合 id 并行请求的超时时间：3 秒
+//    private static final long MULTI_ID_TIMEOUT_MS = 3000L;
     private static AdController instance;
     public  static AdController getAdControllerInstance(){
         if (instance == null){
@@ -67,6 +74,17 @@ public class AdController {
         }
 
         AdBean.AdChildBean currentAdInfo = controlAdBean.getAdBean().getAd_list_beans().get(currentSize);
+
+        // 1. 当前使用的聚合类型  2. 该聚合对应的 id 列表
+        String adSource = getAdSource();
+        List<String> idList = getIdList(adSource,currentAdInfo);
+
+        // 配置了多个聚合 id 时，走多 id 并行请求，超时时间内取 ecpm 最高者展示
+        if (idList.size() > 1){
+            loadMultiIds(adSource,controlAdBean,currentAdInfo,currentSize,CommonAPI.MULTI_ADREQUEST_TIMEOUT * 1000L);
+            return;
+        }
+
         SuperAdClazz superAdClazz = null;
         switch (currentAdInfo.getType()){
             case CommonAPI.INTER_TYPE:
@@ -103,6 +121,169 @@ public class AdController {
                 ControllerUtils.lopClearApp();
             }
         });
+    }
+
+
+    /** 当前使用的聚合类型，由服务端下发的 CONFIG_LIST_TYPE 决定，默认 sigmob */
+    private String getAdSource(){
+        switch (CommonAPI.CONFIG_LIST_TYPE){
+            case "taku":
+                return "taku";
+            case "gm":
+                return "gm";
+            default:
+                return "sigmob";
+        }
+    }
+
+    /**
+     * 按聚合类型取对应的 id 列表；列表为空时用单个 id 兜底，兼容旧配置
+     */
+    private List<String> getIdList(String adSource, AdBean.AdChildBean currentAdInfo){
+        List<String> idList;
+        String singleId;
+        switch (adSource){
+            case "taku":
+                idList = null;      // TODO AdChildBean 增加 takuIds 列表字段后接入
+                singleId = currentAdInfo.getTaku_id();
+                break;
+            case "gm":
+                idList = null;      // TODO AdChildBean 增加 gmIds 列表字段后接入
+                singleId = currentAdInfo.getGm_id();
+                break;
+            default:
+                idList = currentAdInfo.getSigmobIds();
+                singleId = currentAdInfo.getPlacement_id();
+                break;
+        }
+
+        if (idList != null && !idList.isEmpty()){
+            return idList;
+        }
+        List<String> result = new ArrayList<>();
+        if (!TextUtils.isEmpty(singleId)){
+            result.add(singleId);
+        }
+        return result;
+    }
+
+    /**
+     * 广告对象工厂：聚合类型 × 广告类型 → 广告对象，每个实例请求一个指定的代码位 id
+     * 以后新增聚合只需在这里加一个 case
+     */
+    private SuperAdClazz createAd(String adSource, String adType, String placementId){
+        boolean isSplash = TextUtils.equals(adType, CommonAPI.SPLASH_TYPE);
+        switch (adSource){
+            case "gm":
+                CustomLogUtils.e("聚合类型 gm 暂未接入多 id 请求");
+                return null;
+            case "taku":
+                CustomLogUtils.e("聚合类型 taku 暂未接入多 id 请求");
+                return null;
+            default:
+                return isSplash ? new SigMobMediaSplashAd(placementId) : new SigMobMediaInterstitial(placementId);
+        }
+    }
+
+    /**
+     * 多聚合 id 并行请求，加载完成后按 ecpm 择优展示。
+     * 广告对象只负责单个 id 的加载并提供 isReady()/getEcpm()，并发、计数、超时、择优都在这里处理。
+     * 不感知具体聚合：由 adSource 决定用哪个广告对象，timeoutMs 为超时时间（毫秒）
+     */
+    private void loadMultiIds(String adSource, ControlAdBean controlAdBean, AdBean.AdChildBean currentAdInfo, int currentSize, long timeoutMs){
+        // 1. 为每个 id 创建一个广告实例
+        final List<SuperAdClazz> adList = new ArrayList<>();
+        for (String id : getIdList(adSource,currentAdInfo)){
+            if (TextUtils.isEmpty(id)){
+                continue;
+            }
+            SuperAdClazz ad = createAd(adSource,currentAdInfo.getType(),id);
+            if (ad == null){
+                continue;
+            }
+            adList.add(ad.setAdInfo(currentAdInfo).setControlBean(controlAdBean));
+        }
+        if (adList.isEmpty()){
+            CustomLogUtils.e("多 id 并行请求：聚合 " + adSource + " 没有可用的广告实例");
+            ControllerUtils.lopClearApp();
+            return;
+        }
+
+        final int total = adList.size();
+        final AtomicInteger finishCount = new AtomicInteger(0);
+        final AtomicBoolean hasResponded = new AtomicBoolean(false);
+
+        // 超时任务：到时间后取当前已 ready 中 ecpm 最高者
+        final Runnable timeoutTask = new Runnable() {
+            @Override
+            public void run() {
+                if (hasResponded.compareAndSet(false,true)){
+                    pickBestAdAndResponse(adSource,adList,controlAdBean,currentSize);
+                }
+            }
+        };
+        handler.postDelayed(timeoutTask,timeoutMs);
+
+        // 2. 并行请求；SDK 回调线程不确定，统一切回主线程择优
+        for (SuperAdClazz ad : adList){
+            final SuperAdClazz finalAd = ad;
+            finalAd.loadAd(new SuperAdClazz.OnloadStatusListener() {
+                @Override
+                public void loadSuccess() {
+                    onOneAdFinished();
+                }
+
+                @Override
+                public void loadFail() {
+                    onOneAdFinished();
+                }
+
+                private void onOneAdFinished(){
+                    // 所有广告全部加载完毕，不用等超时
+                    if (finishCount.incrementAndGet() == total){
+                        handler.removeCallbacks(timeoutTask);
+                        if (hasResponded.compareAndSet(false,true)){
+                            handler.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    pickBestAdAndResponse(adSource,adList,controlAdBean,currentSize);
+                                }
+                            });
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    /**
+     * 从已 ready 的广告中选择 ecpm 最高者展示，其余落选广告销毁；一个都没有则按加载失败处理
+     */
+    private void pickBestAdAndResponse(String adSource, List<SuperAdClazz> adList, ControlAdBean controlAdBean, int currentSize){
+        SuperAdClazz bestAd = null;
+        double bestEcpm = -1;
+        for (SuperAdClazz ad : adList){
+            if (ad.isHasReadAd()){
+                double ecpm = ad.getEcpm();
+                if (bestAd == null || ecpm > bestEcpm){
+                    bestAd = ad;
+                    bestEcpm = ecpm;
+                }
+            }
+        }
+        CustomLogUtils.i("多 id 并行请求结束，聚合 " + adSource + " 共 " + adList.size() + " 个，最高 ecpm==" + bestEcpm);
+
+        for (SuperAdClazz ad : adList){
+            if (ad != bestAd){
+                ad.destroy();
+            }
+        }
+
+        if (bestAd == null){
+            ControllerUtils.lopClearApp();
+            return;
+        }
+        showAdListener(controlAdBean,bestAd,currentSize);
     }
 
 

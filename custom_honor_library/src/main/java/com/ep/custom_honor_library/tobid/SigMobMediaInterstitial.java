@@ -1,6 +1,7 @@
 package com.ep.custom_honor_library.tobid;
 
 import android.app.Activity;
+import android.text.TextUtils;
 import android.util.Log;
 
 import com.ep.custom_honor_library.ControllerUtils;
@@ -14,6 +15,7 @@ import com.windmill.sdk.interstitial.WMInterstitialAdRequest;
 import com.windmill.sdk.models.AdInfo;
 
 import java.util.HashMap;
+import java.util.List;
 
 public class SigMobMediaInterstitial extends SuperAdClazz {
 
@@ -21,6 +23,18 @@ public class SigMobMediaInterstitial extends SuperAdClazz {
     private static volatile SigMobMediaInterstitial instance;
     private WMInterstitialAd mInterstitialAd;//全局对象
     private OnShowStatusListener mOnShowStatusListener;
+    // 指定请求的代码位 id；为空时使用 AdChildBean.placement_id
+    private final String mPlacementId;
+    private double mEcpm = 0;
+
+    public SigMobMediaInterstitial(){
+        this(null);
+    }
+
+    /** 多 id 并行请求时，每个实例请求一个指定的代码位 */
+    public SigMobMediaInterstitial(String placementId){
+        mPlacementId = placementId;
+    }
 
     public static SigMobMediaInterstitial getInstance(){
         if (instance == null) {
@@ -43,20 +57,30 @@ public class SigMobMediaInterstitial extends SuperAdClazz {
         }
 
 
+        String placementId = mPlacementId != null ? mPlacementId : getAdInfo().getPlacement_id();
         Log.i(TAG," mInterstitialAd ==null 创建新的 mInterstitialAd");
-        mInterstitialAd = new WMInterstitialAd(getControlBean().getWrContext().get(), new WMInterstitialAdRequest(getAdInfo().getPlacement_id(), "", new HashMap<>()));
+        mInterstitialAd = new WMInterstitialAd(getControlBean().getWrContext().get(), new WMInterstitialAdRequest(placementId, "", new HashMap<>()));
         mInterstitialAd.setInterstitialAdListener(new WMInterstitialAdListener() {
             @Override
             public void onInterstitialAdLoadSuccess(String placementId) {
                 Log.i(TAG,"广告请求成功 ！！onInterstitialAdLoadSuccess===mInterstitialAd.isReady()===="+mInterstitialAd.isReady());
 
-//            mAdStatus.setReady(mInterstitialAd.isReady());
-//            if (!mInterstitialAd.isReady()){
-//                onDestory();
-//                callLoadFail();
-//            }else{
-//                callLoadSuccess();
-//            }
+                //查询当前广告位的所有缓存信息的AdInfo对象、在广告加载成功后调用。
+                List<AdInfo> adInfos = mInterstitialAd.checkValidAdCaches();
+                if (adInfos != null && !adInfos.isEmpty()) {
+                    AdInfo adInfo = adInfos.get(0);
+                    if (adInfo != null) {
+                        try {
+                            String ecpm = adInfo.geteCPM();
+                            if (!TextUtils.isEmpty(ecpm)) {
+                                // 填写的预估eCPM，单位分。用于计算预估收益
+                                mEcpm = Double.parseDouble(ecpm);
+                            }
+                        } catch (Exception e) {
+                            mEcpm = 0;
+                        }
+                    }
+                }
 
                 ControllerUtils.isHasShowAd = true;
                 CustomLogUtils.i("插屏广告加载成功！===="+mInterstitialAd.isReady());
@@ -134,7 +158,7 @@ public class SigMobMediaInterstitial extends SuperAdClazz {
         mOnShowStatusListener = onShowStatusListener;
         Log.i(TAG,"SigMob mInterstitialAd=isReady=="+isHasReadAd());
         if (isHasReadAd()){
-            Log.i(TAG,"SigMob mInterstitialAd= 调用show()开始 展示广告mInterstitialAd=="+mInterstitialAd.toString());
+            Log.i(TAG,"SigMob mInterstitialAd= 调用show()开始 展示广告mInterstitialAd=="+mInterstitialAd.toString()+ "======当前展示的拿到的Ecpm值===="+getEcpm());
             mInterstitialAd.showAd(getControlBean().getWrContext().get(), new HashMap<>());
         }
 
@@ -144,5 +168,20 @@ public class SigMobMediaInterstitial extends SuperAdClazz {
     @Override
     public boolean isHasReadAd()  {
         return mInterstitialAd!=null && mInterstitialAd.isReady();
+    }
+
+    @Override
+    public double getEcpm() {
+        Log.d(TAG,"当前sigmob inter 获取的ecpm>> "+mEcpm);
+        return mEcpm;
+    }
+
+    @Override
+    public void destroy() {
+        if (mInterstitialAd != null){
+            mInterstitialAd.destroy();
+            mInterstitialAd = null;
+        }
+        isHasReady = false;
     }
 }

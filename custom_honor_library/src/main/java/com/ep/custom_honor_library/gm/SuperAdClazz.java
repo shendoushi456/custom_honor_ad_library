@@ -22,6 +22,15 @@ public abstract class SuperAdClazz {
     public abstract void showAd(OnShowStatusListener onShowStatusListener);
     public abstract boolean isHasReadAd();
 
+    /** 当前已加载广告的 ecpm，供多 id 并行请求时择优；子类按需覆盖 */
+    public double getEcpm(){
+        return 0;
+    }
+
+    /** 释放广告资源，多 id 择优后用于销毁落选广告；子类按需覆盖 */
+    public void destroy(){
+    }
+
     public SuperAdClazz setAdInfo(AdBean.AdChildBean adChildBean){
       this.adChildBean = adChildBean;
         return this;

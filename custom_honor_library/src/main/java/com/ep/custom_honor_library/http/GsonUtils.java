@@ -34,6 +34,22 @@ public class GsonUtils {
                 if (num>0){
                     CommonAPI.HOUR_TURN_TIME = num;
                 }
+
+                //多聚合广告请求广告超时时间（字段可能未下发，缺失时保留默认值）
+                if (configObject.has("multi_adrequest_timeout") && !configObject.isNull("multi_adrequest_timeout")) {
+                    int adRequestTime = configObject.getInt("multi_adrequest_timeout");
+                    if(adRequestTime>0){
+                        CommonAPI.MULTI_ADREQUEST_TIMEOUT = adRequestTime;
+                        Log.d("AD_LOG","多聚合广告超时时间>>"+adRequestTime);
+                    }
+                }
+
+                if (configObject.has("configListType") && !configObject.isNull("configListType")) {
+                    String adType = configObject.getString("configListType");
+                    if(!TextUtils.isEmpty(adType)){
+                        CommonAPI.CONFIG_LIST_TYPE = adType;
+                    }
+                }
 //                if (adAutoCloseTime>0){CommonAPI.AD_AUTO_CLOSE_TIME = adAutoCloseTime;}
                 String adStr = decryptObject.getString("ad_key");
 

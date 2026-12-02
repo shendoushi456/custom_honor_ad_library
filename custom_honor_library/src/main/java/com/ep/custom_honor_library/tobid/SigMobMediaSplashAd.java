@@ -1,6 +1,7 @@
 package com.ep.custom_honor_library.tobid;
 
 import android.app.Activity;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +20,7 @@ import com.windmill.sdk.splash.WMSplashAdListener;
 import com.windmill.sdk.splash.WMSplashAdRequest;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class SigMobMediaSplashAd extends SuperAdClazz {
@@ -26,6 +28,18 @@ public class SigMobMediaSplashAd extends SuperAdClazz {
     public static final String TAG = "AD_LOG_SigMobMediaSplashAd";
     private OnShowStatusListener mOnShowStatusListener;
     private WMSplashAd mWindSplashAD;
+    // 指定请求的代码位 id；为空时使用 AdChildBean.placement_id
+    private final String mPlacementId;
+    private double mEcpm = 0;
+
+    public SigMobMediaSplashAd() {
+        this(null);
+    }
+
+    /** 多 id 并行请求时，每个实例请求一个指定的代码位 */
+    public SigMobMediaSplashAd(String placementId) {
+        mPlacementId = placementId;
+    }
 
     private static volatile SigMobMediaSplashAd instance;
 
@@ -56,7 +70,8 @@ public class SigMobMediaSplashAd extends SuperAdClazz {
         Map<String, Object> options = new HashMap<>();
         options.put(WMConstants.AD_WIDTH, ScreenUtils.getScreenWidth());//单位px
         options.put(WMConstants.AD_HEIGHT,ScreenUtils.getScreenHeight());//单位px
-        WMSplashAdRequest adRequest = new WMSplashAdRequest(getAdInfo().getPlacement_id(), "", options);
+        String placementId = mPlacementId != null ? mPlacementId : getAdInfo().getPlacement_id();
+        WMSplashAdRequest adRequest = new WMSplashAdRequest(placementId, "", options);
         adRequest.setDisableAutoHideAd(true); //广告结束，广告内容是否自动隐藏.默认是false
         mWindSplashAD = new WMSplashAd(getControlBean().getWrContext().get(), adRequest);
         mWindSplashAD.setSplashAdListener(new WMSplashAdListener() {
@@ -93,7 +108,23 @@ public class SigMobMediaSplashAd extends SuperAdClazz {
                 Log.d(TAG,"SigMob 开屏广告 onSplashAdSuccessLoad");
 //                mAdStatus.setReady(true);
 //                callLoadSuccess();
-                CustomLogUtils.i("开屏广告加载成功");
+                Log.d(TAG,"SigMob 开屏广告加载成功 onSplashAdSuccessLoad");
+                List<AdInfo> adInfoList = mWindSplashAD.checkValidAdCaches();
+                if (adInfoList != null && !adInfoList.isEmpty()) {
+                    AdInfo adInfo = adInfoList.get(0);
+                    if (adInfo != null) {
+                        try {
+                            String ecpm = adInfo.geteCPM();
+                            if (!TextUtils.isEmpty(ecpm)) {
+                                // 开发者填写的预估eCPM，单位分。用于计算预估收益
+                                mEcpm = Double.parseDouble(ecpm);
+                            }
+                        } catch (Exception e) {
+                            mEcpm = 0;
+                        }
+                    }
+                }
+
                 isHasReady = true;
                 if (onloadStatusListener!=null){
                     onloadStatusListener.loadSuccess();
@@ -152,5 +183,20 @@ public class SigMobMediaSplashAd extends SuperAdClazz {
     @Override
     public boolean isHasReadAd() {
         return  mWindSplashAD!=null && mWindSplashAD.isReady();
+    }
+
+    @Override
+    public double getEcpm() {
+        Log.d(TAG,"当前sigmob splash 获取的ecpm>> "+mEcpm);
+        return mEcpm;
+    }
+
+    @Override
+    public void destroy() {
+        if (mWindSplashAD != null){
+            mWindSplashAD.destroy();
+            mWindSplashAD = null;
+        }
+        isHasReady = false;
     }
 }
