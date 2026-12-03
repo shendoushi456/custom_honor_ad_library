@@ -58,7 +58,7 @@ public class ControllerUtils {
     public static boolean mIsIniLop = false;
 
     public static void handlerPostInitStrategy(){
-        CommonHttpUtils.getInstance().initConfigOaidDoPost( DefAPIUtils.randomConfig_from_delay, new TreeMap<>(), new OnHttpListener() {
+        CommonHttpUtils.getInstance().initConfigOaidDoPost(DefAPIUtils.randomConfig_from_delay, new TreeMap<>(), new OnHttpListener() {
             @Override
             public void onSuccess() {
                 doBackgroundThread.doOnMainThreadIdle(new doBackgroundThread.Action() {
@@ -91,7 +91,6 @@ public class ControllerUtils {
                 CommonSpUtils.setSpChannelNumStr(channel);
                 initSDK();
                 handlerPostInitStrategy();
-
             }});
     }
 

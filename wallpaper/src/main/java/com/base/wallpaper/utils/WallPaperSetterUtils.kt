@@ -46,7 +46,6 @@ object WallPaperSetterUtils {
 //            return
 //        }
 
-//        if (!WallpagerHelper.wallpaperIsUsed(activity) && SPUtils.isUserCommon()) {
         if (!WallpagerHelper.wallpaperIsUsed(activity)) {
             when (from) {
                 "home" -> {

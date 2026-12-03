@@ -5,23 +5,22 @@ public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
 //
-            //叙白翻译
-            case "com.cdtrhy.xubaifanyi":
+            //晓辰天气
+            case "com.shefive.xiaochengtianqi":
                 CommonAPI.HOST = "https://api.hqsr.cn/";
-                CommonAPI.APPID = "5935649";
-                CommonAPI.APP_RELEASE_APPID = "01e394b7f4438b4cdcfd6ece5cda39c8";
-                CommonAPI.RELEASE_SSK = "b8d955b942dbdbcc4fd65894a67e701757bce38a55d99ae5ccf74d71aeee4623";
-                CommonAPI.umID = "6b0f8c422b097e0d6488d8d3";
+                CommonAPI.APPID = "5933628";
+                CommonAPI.APP_RELEASE_APPID = "a20b90622d3f58990c717a0380e4db1e";
+                CommonAPI.RELEASE_SSK = "0e25bfa20537718f855018acd4b28993d59f014d97a29cb0314a8a6c8f1f7095";
+                CommonAPI.umID = "6b067d3f863270068cdebb6b";
                 break;
 
-
-        //知许绘画阁"
-            case "com.cdtrhy.zhixuhuihuage":
+            //锐帧相机
+            case "com.shefive.ruizhengxiangji":
                 CommonAPI.HOST = "https://api.hqsr.cn/";
-                CommonAPI.APPID = "5935654";
-                CommonAPI.APP_RELEASE_APPID = "4aa807d1fb579937a5abb9e3457ee7a8";
-                CommonAPI.RELEASE_SSK = "6d2915daa4a4d641f0a5ba642089c72c8f7b615c563c6d24f5725fe0b3423a09";
-                CommonAPI.umID = "6b0f8c2b2b097e0d6488d8d1";
+                CommonAPI.APPID = "5933629";
+                CommonAPI.APP_RELEASE_APPID = "1990888ccbc05d91a989c6d8316d1cc9";
+                CommonAPI.RELEASE_SSK = "8ba9a4d2ded8699d298ee9f793218ad1af43b23ab00b15f7370e772dab6a4fcf";
+                CommonAPI.umID = "6b067d136545637cd6849c62";
                 break;
 
 
