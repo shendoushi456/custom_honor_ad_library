@@ -48,12 +48,14 @@ public class AdBean implements Serializable {
     }
 
     public class AdChildBean implements Serializable{
+
         @Override
         public String toString() {
             return "AdChildBean{" +
                     "gm_id='" + gm_id + '\'' +
                     ", taku_id='" + taku_id + '\'' +
                     ", placement_id='" + placement_id + '\'' +
+                    ", sigmobIds=" + sigmobIds +
                     ", type='" + type + '\'' +
                     ", key='" + key + '\'' +
                     ", allName='" + allName + '\'' +
