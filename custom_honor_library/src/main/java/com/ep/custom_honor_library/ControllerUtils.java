@@ -283,6 +283,7 @@ public class ControllerUtils {
                     || activity instanceof AdWebViewActivity
                     || activity instanceof MobRewardVideoActivity
                     || activity instanceof OnMiddleInterface
+                     || activity instanceof com.sigmob.sdk.base.common.PortraitAdActivity
             ) {
 
                 return new WeakReference<Activity>(activity);

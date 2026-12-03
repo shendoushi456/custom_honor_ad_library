@@ -18,7 +18,10 @@ import com.ep.custom_honor_library.utils.CustomLogUtils;
 import android.text.TextUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -26,6 +29,8 @@ public class AdController {
 
 
     public static Handler handler = new Handler(Looper.getMainLooper());
+    // 多 id 择优后落选且仍可用的广告缓存，key 为 "聚合类型_id"，下次展示时直接复用
+    private final Map<String, SuperAdClazz> mAdCache = new HashMap<>();
     // 多聚合 id 并行请求的超时时间：3 秒
 //    private static final long MULTI_ID_TIMEOUT_MS = 3000L;
     private static AdController instance;
@@ -189,27 +194,54 @@ public class AdController {
      * 多聚合 id 并行请求，加载完成后按 ecpm 择优展示。
      * 广告对象只负责单个 id 的加载并提供 isReady()/getEcpm()，并发、计数、超时、择优都在这里处理。
      * 不感知具体聚合：由 adSource 决定用哪个广告对象，timeoutMs 为超时时间（毫秒）
+     * 缓存复用：上次落选的广告保留在 mAdCache 中，本次仍 ready 的直接参与择优，不为它们重新请求
      */
     private void loadMultiIds(String adSource, ControlAdBean controlAdBean, AdBean.AdChildBean currentAdInfo, int currentSize, long timeoutMs){
-        // 1. 为每个 id 创建一个广告实例
-        final List<SuperAdClazz> adList = new ArrayList<>();
+        // key 为 adSource_id；参与择优的所有广告（含缓存复用的和本次新请求的）
+        final Map<String, SuperAdClazz> adMap = new LinkedHashMap<>();
+        // 本次需要重新请求的广告
+        final List<SuperAdClazz> requestList = new ArrayList<>();
+
+        // 1. 逐个 id 处理：有可用缓存则复用，否则创建新实例去请求
         for (String id : getIdList(adSource,currentAdInfo)){
             if (TextUtils.isEmpty(id)){
                 continue;
+            }
+            String key = adSource + "_" + id;
+            SuperAdClazz cached = mAdCache.get(key);
+            if (cached != null && cached.isHasReadAd()){
+                // 缓存仍可用：更新 controlBean（Activity 可能已变化）后直接参与择优
+                CustomLogUtils.i("多 id 并行请求：复用缓存广告 " + key + " ecpm==" + cached.getEcpm());
+                adMap.put(key,cached.setControlBean(controlAdBean));
+                continue;
+            }
+            if (cached != null){
+                // 缓存已失效，清理后重新请求
+                CustomLogUtils.i("多 id 并行请求：缓存广告已失效，重新请求 " + key);
+                cached.destroy();
+                mAdCache.remove(key);
             }
             SuperAdClazz ad = createAd(adSource,currentAdInfo.getType(),id);
             if (ad == null){
                 continue;
             }
-            adList.add(ad.setAdInfo(currentAdInfo).setControlBean(controlAdBean));
+            ad.setAdInfo(currentAdInfo).setControlBean(controlAdBean);
+            adMap.put(key,ad);
+            requestList.add(ad);
         }
-        if (adList.isEmpty()){
+        if (adMap.isEmpty()){
             CustomLogUtils.e("多 id 并行请求：聚合 " + adSource + " 没有可用的广告实例");
             ControllerUtils.lopClearApp();
             return;
         }
 
-        final int total = adList.size();
+        // 全部来自缓存，无需请求，直接择优
+        final int total = requestList.size();
+        if (total == 0){
+            pickBestAdAndResponse(adSource,adMap,controlAdBean,currentSize);
+            return;
+        }
+
         final AtomicInteger finishCount = new AtomicInteger(0);
         final AtomicBoolean hasResponded = new AtomicBoolean(false);
 
@@ -218,16 +250,15 @@ public class AdController {
             @Override
             public void run() {
                 if (hasResponded.compareAndSet(false,true)){
-                    pickBestAdAndResponse(adSource,adList,controlAdBean,currentSize);
+                    pickBestAdAndResponse(adSource,adMap,controlAdBean,currentSize);
                 }
             }
         };
         handler.postDelayed(timeoutTask,timeoutMs);
 
         // 2. 并行请求；SDK 回调线程不确定，统一切回主线程择优
-        for (SuperAdClazz ad : adList){
-            final SuperAdClazz finalAd = ad;
-            finalAd.loadAd(new SuperAdClazz.OnloadStatusListener() {
+        for (SuperAdClazz ad : requestList){
+            ad.loadAd(new SuperAdClazz.OnloadStatusListener() {
                 @Override
                 public void loadSuccess() {
                     onOneAdFinished();
@@ -246,7 +277,7 @@ public class AdController {
                             handler.post(new Runnable() {
                                 @Override
                                 public void run() {
-                                    pickBestAdAndResponse(adSource,adList,controlAdBean,currentSize);
+                                    pickBestAdAndResponse(adSource,adMap,controlAdBean,currentSize);
                                 }
                             });
                         }
@@ -257,25 +288,39 @@ public class AdController {
     }
 
     /**
-     * 从已 ready 的广告中选择 ecpm 最高者展示，其余落选广告销毁；一个都没有则按加载失败处理
+     * 从已 ready 的广告中选择 ecpm 最高者展示；落选且仍 ready 的广告放入缓存供下次复用，未加载成功的直接销毁；
+     * 一个都没有则按加载失败处理
      */
-    private void pickBestAdAndResponse(String adSource, List<SuperAdClazz> adList, ControlAdBean controlAdBean, int currentSize){
+    private void pickBestAdAndResponse(String adSource, Map<String, SuperAdClazz> adMap, ControlAdBean controlAdBean, int currentSize){
+        String bestKey = null;
         SuperAdClazz bestAd = null;
         double bestEcpm = -1;
-        for (SuperAdClazz ad : adList){
+        for (Map.Entry<String, SuperAdClazz> entry : adMap.entrySet()){
+            SuperAdClazz ad = entry.getValue();
             if (ad.isHasReadAd()){
                 double ecpm = ad.getEcpm();
                 if (bestAd == null || ecpm > bestEcpm){
                     bestAd = ad;
+                    bestKey = entry.getKey();
                     bestEcpm = ecpm;
                 }
             }
         }
-        CustomLogUtils.i("多 id 并行请求结束，聚合 " + adSource + " 共 " + adList.size() + " 个，最高 ecpm==" + bestEcpm);
+        CustomLogUtils.i("多 id 并行请求结束，聚合 " + adSource + " 共 " + adMap.size() + " 个，最高 ecpm==" + bestEcpm);
 
-        for (SuperAdClazz ad : adList){
-            if (ad != bestAd){
+        for (Map.Entry<String, SuperAdClazz> entry : adMap.entrySet()){
+            String key = entry.getKey();
+            SuperAdClazz ad = entry.getValue();
+            if (key.equals(bestKey)){
+                // 胜出者即将展示，展示后不可再用，从缓存移除
+                mAdCache.remove(key);
+            } else if (ad.isHasReadAd()){
+                // 落选但已加载成功：保留，下次复用
+                mAdCache.put(key,ad);
+            } else {
+                // 未加载成功：销毁并移出缓存
                 ad.destroy();
+                mAdCache.remove(key);
             }
         }
 
