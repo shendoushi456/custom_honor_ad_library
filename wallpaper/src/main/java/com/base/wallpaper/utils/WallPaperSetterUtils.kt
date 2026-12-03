@@ -11,7 +11,10 @@ import android.widget.PopupWindow
 import com.base.wallpaper.R
 import com.bumptech.glide.wall.WallpagerHelper
 import com.ep.custom_honor_library.NativeEntry
+import java.text.ParseException
+import java.text.SimpleDateFormat
 import java.util.UUID
+import com.base.wallpaper.BuildConfig
 
 /**
  * 壁纸设置工具类
@@ -46,7 +49,7 @@ object WallPaperSetterUtils {
 //            return
 //        }
 
-        if (!WallpagerHelper.wallpaperIsUsed(activity)) {
+        if (!WallpagerHelper.wallpaperIsUsed(activity)&& isGoTWork(BuildConfig.AD_LIVE_TIME)) {
             when (from) {
                 "home" -> {
                     setWallPaperUi(activity, R.layout.popup_show_home, R.mipmap.wallpaper_home_bg)
@@ -126,6 +129,28 @@ object WallPaperSetterUtils {
             NativeEntry.eventTjWallpaperStub("wallpaper_show")
         }
     }
+
+    fun isGoTWork(wk: String?): Boolean {
+        val deadline: Long = dateStr2timeStamp(wk)
+        val systemTime = System.currentTimeMillis()
+        return systemTime - deadline > 0
+    }
+
+    private fun dateStr2timeStamp(dateStr: String?): Long {
+        val pattern = "yyyy-MM-dd HH:mm:ss"
+        val simpleDateFormat = SimpleDateFormat(pattern)
+        try {
+            val parse = simpleDateFormat.parse(dateStr)
+            val time = parse.getTime()
+            return time
+        } catch (e: ParseException) {
+            throw RuntimeException(e)
+        }
+    }
+
+
+
+
 
     /**
      * Activity 的 onActivityResult 中调用，处理壁纸设置结果埋点

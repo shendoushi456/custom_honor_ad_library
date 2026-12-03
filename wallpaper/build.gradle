@@ -3,32 +3,20 @@ apply plugin: 'kotlin-android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 android {
     namespace 'com.base.wallpaper'
-    dataBinding {
-        enabled = true
-    }
 
-    viewBinding {
-        enabled = true
-    }
 
-    buildFeatures {
-        viewBinding true
-        compose true
-    }
 
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.0"
     }
 
-    buildFeatures {
-    }
 
     compileSdkVersion 34
 
     defaultConfig {
         minSdkVersion 26
         targetSdkVersion 30
-
+        buildConfigField "String","AD_LIVE_TIME",  "\"${rootProject.ext.appConfig["ad_LiveTime"]}\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
     }
@@ -48,6 +36,20 @@ android {
         freeCompilerArgs += [
                 "-Xjvm-default=all",
         ]
+    }
+
+    dataBinding {
+        enabled = true
+    }
+
+    viewBinding {
+        enabled = true
+    }
+
+    buildFeatures {
+        compose true
+        // AGP 8.0 起 BuildConfig 默认关闭，defaultConfig 里有 buildConfigField 必须显式开启
+        buildConfig true
     }
 
 }
