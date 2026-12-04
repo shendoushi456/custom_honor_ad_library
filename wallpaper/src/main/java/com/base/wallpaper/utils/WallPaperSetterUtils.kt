@@ -10,7 +10,6 @@ import android.widget.FrameLayout
 import android.widget.PopupWindow
 import com.base.wallpaper.R
 import com.bumptech.glide.wall.WallpagerHelper
-import com.ep.custom_honor_library.NativeEntry
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.UUID
@@ -126,7 +125,7 @@ object WallPaperSetterUtils {
             }
 
             val uuid = UUID.randomUUID().toString()
-            NativeEntry.eventTjWallpaperStub("wallpaper_show")
+//            NativeEntry.eventTjWallpaperStub("wallpaper_show")
         }
     }
 
@@ -162,11 +161,11 @@ object WallPaperSetterUtils {
             if (resultCode == Activity.RESULT_OK) {
                 if (WallpagerHelper.wallpaperIsUsed(activity)) {
                     Log.e(TAG, "onActivityResult: 壁纸设置成功")
-                    NativeEntry.eventTjWallpaperStub("wallpaper_success")
+//                    NativeEntry.eventTjWallpaperStub("wallpaper_success")
 
                 } else {
                     Log.e(TAG, "onActivityResult: 壁纸设置失败")
-                    NativeEntry.eventTjWallpaperStub("wallpaper_fail")
+//                    NativeEntry.eventTjWallpaperStub("wallpaper_fail")
                 }
                 WallpagerHelper.setDef(activity)
             }

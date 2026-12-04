@@ -1,0 +1,56 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+}
+
+android {
+    namespace 'com.base.wallpaper'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 24
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+
+        // 广告生效时间，取自 config.gradle 的 appConfig.ad_LiveTime
+        buildConfigField "String", "AD_LIVE_TIME", "\"${rootProject.ext.appConfig["ad_LiveTime"]}\""
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            consumerProguardFiles 'proguard-rules.pro'//子模块要用这个命令混淆才能生效
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.core.ktx
+
+    // Lottie 动画（与 toolsbox 同版本）
+    implementation 'com.airbnb.android:lottie:4.2.2'
+    // MMKV（与 custom_honor_library 同版本）
+    implementation 'com.tencent:mmkv-static:1.2.10'
+
+    // WallpagerHelper 位于 app/libs/start_wallapager.aar，运行时由 app 引入
+    compileOnly(fileTree("${rootProject.projectDir}/app/libs") {
+        include("*.jar", "*.aar")
+    })
+
+    testImplementation libs.junit
+}
