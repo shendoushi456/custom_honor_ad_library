@@ -143,4 +143,6 @@ dependencies {
     api project(':modules:custom_honor_ad_library:common_ad_taku:aarlibrary:anythink_adx_sdk_kuying')
     api project(':modules:custom_honor_ad_library:common_ad_taku:aarlibrary:anythink_mobrain')
 
+    api project(':modules:custom_honor_ad_library:common_ad_taku:aarlibrary:anythink_network_meishu')
+    api project(':modules:custom_honor_ad_library:common_ad_taku:aarlibrary:ms-sdk_release')
 }

@@ -1,0 +1,4 @@
+dependencies {
+    configurations.maybeCreate("default")
+    artifacts.add("default", file("ms-sdk_3.0.6.12_release.aar"))
+}
