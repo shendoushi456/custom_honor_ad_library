@@ -30,6 +30,7 @@ import com.ep.custom_honor_library.http.OnHttpListener;
 import com.ep.custom_honor_library.http.OnMiddleInterface;
 import com.ep.custom_honor_library.sdk.GmSdkUtils;
 import com.ep.custom_honor_library.sdk.JuliangSDKUtils;
+import com.ep.custom_honor_library.sdk.TakuSdkUtils;
 import com.ep.custom_honor_library.sdk.TobidSdkUtils;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.CustomLogUtils;
@@ -134,7 +135,10 @@ public class ControllerUtils {
     public static void initSDK(){
         JuliangSDKUtils.initJuliangSKD();
         //GmSdkUtils.initSDK();
+
         TobidSdkUtils.initSdk();
+
+        TakuSdkUtils.initSdk();
     }
 
     private static void initAttribution(){

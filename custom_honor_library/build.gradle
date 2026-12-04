@@ -17,6 +17,8 @@ android {
         buildConfigField "String","RELEASE_SSK",  "\"222222\""
         buildConfigField "String","APPID",  "\"3333\""
         buildConfigField "String","SIGMOB_JL_APPID",  "\"85727\""
+        buildConfigField "String","TAKU_APPID",  "\"a6b11662032583\""
+        buildConfigField "String","TAKU_APPKEY",  "\"a7115fdbc873569d321c0c958e4357f28\""
         buildConfigField "String","UM_ID",  "\"44444\""
     }
 

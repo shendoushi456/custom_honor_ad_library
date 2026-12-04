@@ -10,6 +10,8 @@ import com.ep.custom_honor_library.ControllerUtils;
 import com.ep.custom_honor_library.bean.AdBean;
 import com.ep.custom_honor_library.bean.ControlAdBean;
 import com.ep.custom_honor_library.gm.SuperAdClazz;
+import com.ep.custom_honor_library.taku.XinTaKuInterstitial;
+import com.ep.custom_honor_library.taku.XinTaKuSplashAd;
 import com.ep.custom_honor_library.tobid.SigMobMediaInterstitial;
 import com.ep.custom_honor_library.tobid.SigMobMediaSplashAd;
 import com.ep.custom_honor_library.utils.DefAPIUtils;
@@ -149,7 +151,7 @@ public class AdController {
         String singleId;
         switch (adSource){
             case "taku":
-                idList = null;      // TODO AdChildBean 增加 takuIds 列表字段后接入
+                idList = currentAdInfo.getTakuIds();      // TODO AdChildBean 增加 takuIds 列表字段后接入
                 singleId = currentAdInfo.getTaku_id();
                 break;
             case "gm":
@@ -183,8 +185,8 @@ public class AdController {
                 CustomLogUtils.e("聚合类型 gm 暂未接入多 id 请求");
                 return null;
             case "taku":
-                CustomLogUtils.e("聚合类型 taku 暂未接入多 id 请求");
-                return null;
+               // CustomLogUtils.e("聚合类型 taku 暂未接入多 id 请求");
+                return isSplash ? new XinTaKuSplashAd(placementId) : new XinTaKuInterstitial(placementId);
             default:
                 return isSplash ? new SigMobMediaSplashAd(placementId) : new SigMobMediaInterstitial(placementId);
         }

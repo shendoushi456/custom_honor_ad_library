@@ -62,6 +62,8 @@ public class AdBean implements Serializable {
                     '}';
         }
 
+        //        public String taku_id;
+        public List<String> takuIds;
         public String gm_id;
         public String taku_id;
         public String placement_id;
@@ -70,6 +72,14 @@ public class AdBean implements Serializable {
         public String type;
         public String key;
         public String allName;
+
+        public List<String> getTakuIds() {
+            return takuIds;
+        }
+
+        public void setTakuIds(List<String> takuIds) {
+            this.takuIds = takuIds;
+        }
 
         public String getGm_id() {
             return gm_id;
