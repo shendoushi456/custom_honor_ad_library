@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.KidsColoringBook" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <declare-styleable name="RippleView">
+        <!-- 波纹颜色 -->
+        <attr name="rippleColor" format="color" />
+
+        <!-- 波纹最大半径（单位 px 或 dp） -->
+        <attr name="rippleMaxRadius" format="dimension" />
+
+        <!-- 波纹动画持续时间（单位 ms） -->
+        <attr name="rippleDuration" format="integer" />
+    </declare-styleable>
+</resources>

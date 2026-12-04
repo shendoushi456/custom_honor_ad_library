@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 声明壁纸的权限 -->
+<!--    <uses-permission android:name="android.permission.BIND_WALLPAPER"-->
+<!--        tools:ignore="ProtectedPermissions" />-->
+
+    <!-- 声明壁纸特性，表明这是一个壁纸应用 -->
+    <uses-feature
+        android:name="android.software.live_wallpaper"
+        android:required="true" />
+
+    <application
+        >
+
+        <!-- 声明 WallpaperService -->
+        <service
+            android:name=".service.RedEnvelopeWallpaperService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+
+            <!-- 指定这是一个 WallpaperService -->
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/preview_wallpaper" />
+        </service>
+
+        <!-- 你可以有一个空的Activity作为启动入口，或者根本不需要Activity -->
+        <!-- 如果你只做壁纸，不需要Activity，可以移除下面的Activity声明 -->
+        <activity
+            android:name=".SetWallpaperActivity"
+            android:exported="true">
+        </activity>
+
+    </application>
+
+</manifest>
