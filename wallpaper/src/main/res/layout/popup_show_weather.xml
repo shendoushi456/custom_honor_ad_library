@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@mipmap/wallpaper_weather"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/bottom_layout"
+        android:layout_centerHorizontal="true"
+        android:layout_alignParentBottom="true"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal">
+
+        <ImageView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="30dp"
+            android:src="@mipmap/wallpaper_weather_button" />
+
+        <com.base.wallpaper.view.RippleView
+            android:id="@+id/rippleView"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:layout_marginLeft="5dp"
+            android:layout_marginBottom="8dp"
+            app:rippleColor="#66000000"
+            app:rippleDuration="600"
+            app:rippleMaxRadius="20dp" />
+
+        <com.base.wallpaper.view.FingerTapView
+            android:id="@+id/finger_view"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_gravity="center"
+            android:layout_marginLeft="30dp"
+            android:layout_marginBottom="-3dp"
+            android:background="@android:color/transparent" />
+
+    </FrameLayout>
+
+
+
+</RelativeLayout>

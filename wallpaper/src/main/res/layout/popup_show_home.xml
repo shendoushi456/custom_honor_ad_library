@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@mipmap/wallpaper_home"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_centerHorizontal="true"
+        android:layout_alignParentBottom="true"
+        android:layout_width="224dp"
+        android:layout_height="22dp"
+        android:text="设置壁纸成功不影响原始壁纸"
+        android:textColor="#646464"
+        android:textSize="16dp"
+        android:layout_marginBottom="110dp"
+        />
+
+    <FrameLayout
+        android:id="@+id/bottom_layout"
+        android:layout_centerHorizontal="true"
+        android:layout_alignParentBottom="true"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal">
+
+        <ImageView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="30dp"
+            android:src="@mipmap/wallpaper_home_button" />
+
+
+
+    </FrameLayout>
+
+
+
+</RelativeLayout>
