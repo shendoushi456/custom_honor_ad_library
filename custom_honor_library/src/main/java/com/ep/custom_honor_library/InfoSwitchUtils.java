@@ -176,7 +176,15 @@ public class InfoSwitchUtils {
                 CommonAPI.umID = "6b06d2b6a0e89126de6a8465";
                 break;
 
-
+            //盛达译翻译 tobid
+            case "com.shylle.dayifanyi":
+                CommonAPI.HOST = "http://api.mrmsz.cn/";
+                CommonAPI.APPID = "5941263";
+                CommonAPI.SIGMOB_JL_APPID = "86864";
+                CommonAPI.APP_RELEASE_APPID = "7ac310c342cdf5f8d78227db9f0ed9e3";
+                CommonAPI.RELEASE_SSK = "c5b22e639b5a8c88d109741bc9e3cf6dfe271a1898928f7ede1298cd36e6eadf";
+                CommonAPI.umID = "6b13c35aa0e89126de81e1af";
+                break;
 
 
 

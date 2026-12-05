@@ -1,6 +1,5 @@
 package com.ep.custom_honor_library;
 
-import com.efs.sdk.base.BuildConfig;
 
 import java.util.ArrayList;
 public class CommonAPI {
@@ -14,9 +13,7 @@ public class CommonAPI {
     public static String APPID = BuildConfig.APPID;
 
     public static String SIGMOB_JL_APPID = BuildConfig.SIGMOB_JL_APPID;
-    public static String TAKU_APPID = BuildConfig.TAKU_APPID;
 
-    public static String TAKU_APPKEY = BuildConfig.TAKU_APPKEY;
 
 
     public static String umID = BuildConfig.UM_ID;
