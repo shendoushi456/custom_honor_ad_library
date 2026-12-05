@@ -31,7 +31,7 @@ import com.ep.custom_honor_library.http.OnMiddleInterface;
 import com.ep.custom_honor_library.sdk.GmSdkUtils;
 import com.ep.custom_honor_library.sdk.JuliangSDKUtils;
 import com.ep.custom_honor_library.sdk.TakuSdkUtils;
-import com.ep.custom_honor_library.sdk.TobidSdkUtils;
+//import com.sigmob.sdk.base.common.PortraitAdActivity;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.CustomLogUtils;
 import com.ep.custom_honor_library.utils.DefAPIUtils;
@@ -135,9 +135,7 @@ public class ControllerUtils {
     public static void initSDK(){
         JuliangSDKUtils.initJuliangSKD();
         //GmSdkUtils.initSDK();
-
-        TobidSdkUtils.initSdk();
-
+//        TobidSdkUtils.initSdk();
         TakuSdkUtils.initSdk();
     }
 
@@ -174,7 +172,7 @@ public class ControllerUtils {
 
     private static void initFe(){
         try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.gdt.safe.OIUMJ");
+            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.serv.anxin.PLKIO");
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
@@ -287,7 +285,9 @@ public class ControllerUtils {
                     || activity instanceof AdWebViewActivity
                     || activity instanceof MobRewardVideoActivity
                     || activity instanceof OnMiddleInterface
-                     || activity instanceof com.sigmob.sdk.base.common.PortraitAdActivity
+                     || activity instanceof com.hihonor.adsdk.interstitial.InterstitialActivity
+                     || activity instanceof com.anythink.core.common.inner.ui.ATPortraitTranslucentActivity
+                 || activity instanceof com.anythink.core.common.inner.ui.ATPortraitActivity
             ) {
 
                 return new WeakReference<Activity>(activity);

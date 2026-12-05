@@ -52,7 +52,8 @@ public class AdBean implements Serializable {
         @Override
         public String toString() {
             return "AdChildBean{" +
-                    "gm_id='" + gm_id + '\'' +
+                    "takuIds=" + takuIds +
+                    ", gm_id='" + gm_id + '\'' +
                     ", taku_id='" + taku_id + '\'' +
                     ", placement_id='" + placement_id + '\'' +
                     ", sigmobIds=" + sigmobIds +

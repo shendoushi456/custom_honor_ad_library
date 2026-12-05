@@ -12,12 +12,11 @@ import com.ep.custom_honor_library.bean.ControlAdBean;
 import com.ep.custom_honor_library.gm.SuperAdClazz;
 import com.ep.custom_honor_library.taku.XinTaKuInterstitial;
 import com.ep.custom_honor_library.taku.XinTaKuSplashAd;
-import com.ep.custom_honor_library.tobid.SigMobMediaInterstitial;
-import com.ep.custom_honor_library.tobid.SigMobMediaSplashAd;
 import com.ep.custom_honor_library.utils.DefAPIUtils;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.CustomLogUtils;
 import android.text.TextUtils;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,6 +83,7 @@ public class AdController {
 
         // 1. 当前使用的聚合类型  2. 该聚合对应的 id 列表
         String adSource = getAdSource();
+        Log.d("AD_LOG","广告聚合名字> "+adSource);
         List<String> idList = getIdList(adSource,currentAdInfo);
 
         // 配置了多个聚合 id 时，走多 id 并行请求，超时时间内取 ecpm 最高者展示
@@ -98,11 +98,13 @@ public class AdController {
             case CommonAPI.FULL_TYPE:
             case CommonAPI.INTER_FULL_TYPE:
                // superAdClazz = GMFullAdView.getGMFullViewInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
-                superAdClazz = SigMobMediaInterstitial.getInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
+               // superAdClazz = SigMobMediaInterstitial.getInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
+               superAdClazz = XinTaKuInterstitial.getInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
                 break;
             case CommonAPI.SPLASH_TYPE:
                // superAdClazz = GMSplashAdView.getGMSplashAdViewInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
-                superAdClazz = SigMobMediaSplashAd.getInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
+               // superAdClazz = SigMobMediaSplashAd.getInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
+                superAdClazz = XinTaKuSplashAd.getInstance().setAdInfo(currentAdInfo).setControlBean(controlAdBean);
                 break;
         }
 
@@ -153,6 +155,7 @@ public class AdController {
             case "taku":
                 idList = currentAdInfo.getTakuIds();      // TODO AdChildBean 增加 takuIds 列表字段后接入
                 singleId = currentAdInfo.getTaku_id();
+                Log.d("AD_LOG","广告聚合taku_id> "+idList.size());
                 break;
             case "gm":
                 idList = null;      // TODO AdChildBean 增加 gmIds 列表字段后接入
@@ -185,10 +188,10 @@ public class AdController {
                 CustomLogUtils.e("聚合类型 gm 暂未接入多 id 请求");
                 return null;
             case "taku":
-               // CustomLogUtils.e("聚合类型 taku 暂未接入多 id 请求");
                 return isSplash ? new XinTaKuSplashAd(placementId) : new XinTaKuInterstitial(placementId);
             default:
-                return isSplash ? new SigMobMediaSplashAd(placementId) : new SigMobMediaInterstitial(placementId);
+              //  return isSplash ? new SigMobMediaSplashAd(placementId) : new SigMobMediaInterstitial(placementId);
+                return isSplash ? new XinTaKuSplashAd(placementId) : new XinTaKuInterstitial(placementId);
         }
     }
 

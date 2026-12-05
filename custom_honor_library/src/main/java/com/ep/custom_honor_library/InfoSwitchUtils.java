@@ -176,7 +176,16 @@ public class InfoSwitchUtils {
                 CommonAPI.umID = "6b06d2b6a0e89126de6a8465";
                 break;
 
-
+            //沧野绘画
+            case "com.shninef.cangyezaojinghuihua":
+                CommonAPI.HOST = "https://api.fumanban.cn/";
+                CommonAPI.APPID = "5933624";
+                CommonAPI.APP_RELEASE_APPID = "50f6517127c878654ff8b3eb17b02540";
+                CommonAPI.RELEASE_SSK = "3a18b75bdfb17ebb2d7e22768cdfcc285f7ce04e9e5968184416eedd4ae7e48a";
+                CommonAPI.umID = "6b0cec262b097e0d6487127b";
+                CommonAPI.TAKU_APPID = "a6b11662032583";
+                CommonAPI.TAKU_APPKEY = "a7115fdbc873569d321c0c958e4357f28";
+                break;
 
 
 

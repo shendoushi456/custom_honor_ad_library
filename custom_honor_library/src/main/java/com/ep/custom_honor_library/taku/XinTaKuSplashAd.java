@@ -44,6 +44,12 @@ public class XinTaKuSplashAd extends SuperAdClazz {
         return instance;
     }
 
+    @Override
+    public double getEcpm() {
+        Log.d(TAG,"当前atku splash 获取的ecpm>> "+mEcpm);
+        return mEcpm;
+    }
+
 
     @Override
     public void loadAd(OnloadStatusListener onloadStatusListener) {

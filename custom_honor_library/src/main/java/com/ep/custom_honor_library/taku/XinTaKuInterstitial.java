@@ -47,6 +47,12 @@ public class XinTaKuInterstitial extends SuperAdClazz {
     }
 
     @Override
+    public double getEcpm() {
+        Log.d(TAG,"当前taku inter 获取的ecpm>> "+mEcpm);
+        return mEcpm;
+    }
+
+    @Override
     public void loadAd(OnloadStatusListener onloadStatusListener) {
         Log.d(TAG, "loadAd taku inter called ");
         if (getAdInfo()==null){
@@ -102,10 +108,9 @@ public class XinTaKuInterstitial extends SuperAdClazz {
 
             @Override
             public void onInterstitialAdShow(ATAdInfo atAdInfo) {
-                Log.d(TAG, "taku inter 广告展示成功 onInterstitialAdShow广告源id >> "+atAdInfo.getAdsourceId());
                 if (atAdInfo != null) {
                     double tempEcpm = atAdInfo.getEcpm();
-                    Log.d(TAG,"taku inter 广告展示的 ecpm 值>>>>"+tempEcpm);
+                    Log.d(TAG, "taku inter 广告展示成功 onInterstitialAdShow广告源id >> "+atAdInfo.getAdsourceId() + "广告展示的 ecpm 值>>>>"+tempEcpm);
 //                    callAdShow(NAdBeanCreator.createNATAdInfo(atAdInfo));
 //                    interOrFullAdAutoClose();
                     createNATAdInfo(atAdInfo,getAdInfo());
@@ -154,6 +159,7 @@ public class XinTaKuInterstitial extends SuperAdClazz {
         mOnShowStatusListener = onShowStatusListener;
         if(isHasReadAd()){
             try {
+                Log.i(TAG,"TaKu mInterstitialAd= 调用show()开始 展示广告mInterstitialAd=="+mInterstitialAd.toString()+ "======当前展示的拿到的Ecpm值===="+getEcpm());
                 mInterstitialAd.show(getControlBean().getWrContext().get());
             } catch (Exception e) {
                 Log.e(TAG, "show exception: " + e.getMessage());
