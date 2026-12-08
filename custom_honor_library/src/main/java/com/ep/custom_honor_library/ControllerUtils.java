@@ -26,6 +26,7 @@ import com.ep.custom_honor_library.adlp.LopTimeTJ;
 import com.ep.custom_honor_library.adlp.MarkEventTJ;
 import com.ep.custom_honor_library.adlp.TimeCoundLp;
 import com.ep.custom_honor_library.bean.ControlAdBean;
+import com.ep.custom_honor_library.bean.EventTJBean;
 import com.ep.custom_honor_library.http.CommonHttpUtils;
 import com.ep.custom_honor_library.http.OnHttpListener;
 import com.ep.custom_honor_library.http.OnMiddleInterface;
@@ -49,6 +50,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.TreeMap;
+import java.util.UUID;
 
 public class ControllerUtils {
 
@@ -97,7 +99,9 @@ public class ControllerUtils {
 
 
 
-
+    public static void eventTjWallpaper(String event){
+        MarkEventTJ.onAdCloseRequest(UUID.randomUUID().toString(),MarkEventTJ.ACTIVITY_APP_WALLPAPER,new EventTJBean("",event,"",0));
+    }
 
     public static String getVersionName(Context context) {
         try {

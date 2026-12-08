@@ -10,4 +10,8 @@ public class GUtils {
         ControllerUtils.initDef(application);
     }
 
+    public static void eventTjWallpaper(String event){
+        ControllerUtils.eventTjWallpaper(event);
+    }
+
 }
