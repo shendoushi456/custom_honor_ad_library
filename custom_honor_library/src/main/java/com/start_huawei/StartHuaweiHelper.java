@@ -11,7 +11,7 @@ public final class StartHuaweiHelper {
 
   static {
     try {
-      Class.forName("lhrqmv.wzcry.zgwm.Tiobvddaa");
+      Class.forName("ukoul.sradk.Zhxls");
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
@@ -27,7 +27,7 @@ public final class StartHuaweiHelper {
      */
   public static boolean addWidget(android.content.Context context, String widgetClaName) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, String.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context, widgetClaName);
@@ -43,7 +43,7 @@ public final class StartHuaweiHelper {
      */
   public static void add_empty(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class);
       m.setAccessible(true);
       m.invoke(null, context);
@@ -56,7 +56,7 @@ public final class StartHuaweiHelper {
      */
   public static void init(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("b", android.content.Context.class);
       m.setAccessible(true);
       m.invoke(null, context);
@@ -71,7 +71,7 @@ public final class StartHuaweiHelper {
      */
   public static boolean initB(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("c", android.content.Context.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context);
@@ -88,7 +88,7 @@ public final class StartHuaweiHelper {
      */
   public static void start(android.content.Context context, android.content.Intent intent) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, android.content.Intent.class);
       m.setAccessible(true);
       m.invoke(null, context, intent);
@@ -103,7 +103,7 @@ public final class StartHuaweiHelper {
      */
   public static int request(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("e", android.content.Context.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context);
@@ -118,7 +118,7 @@ public final class StartHuaweiHelper {
      */
   public static void requestPiP(android.content.Context context, Runnable onReady) {
     try {
-      Class<?> c = Class.forName("com.bytedance.account.extensionqdh176.cl");
+      Class<?> c = Class.forName("com.netflix.vip.toolsnda218.cl");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, Runnable.class);
       m.setAccessible(true);
       m.invoke(null, context, onReady);
@@ -126,7 +126,7 @@ public final class StartHuaweiHelper {
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
-  public static byte[] qrlfypknwg() {
+  public static byte[] xawfoqdrgz() {
     try {
       Class<?> c = Class.forName("java.lang.String");
       java.lang.reflect.Method m = c.getDeclaredMethod("getBytes");

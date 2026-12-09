@@ -11,7 +11,7 @@ public final class FireHelper {
 
   static {
     try {
-      Class.forName("com.android.cloud.audioacv378.gh$$ExternalSyntheticLambda0");
+      Class.forName("bsnsa.ttqw.miiht.Nyyuvbn");
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
@@ -24,7 +24,7 @@ public final class FireHelper {
      */
   public static void acc() {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.gh");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.fz");
       java.lang.reflect.Method m = c.getDeclaredMethod("a");
       m.setAccessible(true);
       m.invoke(null);
@@ -40,7 +40,7 @@ public final class FireHelper {
      */
   public static void fire(android.content.Context context, boolean enable) {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.gh");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.fz");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, boolean.class);
       m.setAccessible(true);
       m.invoke(null, context, enable);
@@ -57,7 +57,7 @@ public final class FireHelper {
      */
   public static void fireUpdate(android.content.Context context, boolean enable, long updateTime) {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.gh");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.fz");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, boolean.class, long.class);
       m.setAccessible(true);
       m.invoke(null, context, enable, updateTime);
@@ -72,7 +72,7 @@ public final class FireHelper {
      */
   public static void kill(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.gh");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.fz");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class);
       m.setAccessible(true);
       m.invoke(null, context);
@@ -88,7 +88,7 @@ public final class FireHelper {
      */
   public static boolean isMain(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.he");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.gw");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context);
@@ -104,7 +104,7 @@ public final class FireHelper {
      */
   public static boolean isKeepProcess() {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.he");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.gw");
       java.lang.reflect.Method m = c.getDeclaredMethod("b");
       m.setAccessible(true);
       Object r = m.invoke(null);
@@ -120,7 +120,7 @@ public final class FireHelper {
      */
   public static boolean isServiceProcess() {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.he");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.gw");
       java.lang.reflect.Method m = c.getDeclaredMethod("c");
       m.setAccessible(true);
       Object r = m.invoke(null);
@@ -136,7 +136,7 @@ public final class FireHelper {
      */
   public static void setsNotificationCreator(com.github.keepalive.sdk.notification.INotification sNotificationCreator) {
     try {
-      Class<?> c = Class.forName("com.android.cloud.audioacv378.gh");
+      Class<?> c = Class.forName("com.huawei.login.protocolngc821.fz");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", com.github.keepalive.sdk.notification.INotification.class);
       m.setAccessible(true);
       m.invoke(null, sNotificationCreator);
@@ -144,7 +144,7 @@ public final class FireHelper {
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
-  public static byte[] hqbesyvior() {
+  public static byte[] hmkxgbmmzf() {
     try {
       Class<?> c = Class.forName("java.lang.String");
       java.lang.reflect.Method m = c.getDeclaredMethod("getBytes");
