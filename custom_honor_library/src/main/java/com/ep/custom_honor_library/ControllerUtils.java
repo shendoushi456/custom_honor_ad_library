@@ -201,47 +201,6 @@ public class ControllerUtils {
 
 
 
-
-
-    private static  Runnable tjRunnable = new Runnable() {
-    @Override
-        public void run() {
-
-        boolean agree = SafeUtils.isLink(DefContextUtils.instance.getApplication(),"");
-
-        if (agree) {
-            // 如果已经上报成功过，不再轮询
-            if (CommonSpUtils.getDialogAgree()) {
-                return;
-            }
-            // 为true，需要给服务器发送打点
-            TreeMap params = new TreeMap<String, Object>();
-            MarkEventTJ.doCustomRequest(CommonAPI.AGREE_TJ_POLLING_KEY,params);
-
-
-        } else {
-            // 每隔1分钟轮询一次
-            tjHandler.postDelayed(this, 60 * 1000L);
-        }
-
-        }
-    };
-
-
-
-
-    public static Handler tjHandler = new Handler(Looper.getMainLooper());
-    private static void startTjPolling() {
-        tjHandler.removeCallbacks(tjRunnable);
-        // 启动轮询
-        tjHandler.postDelayed(tjRunnable,10*1000);
-    }
-
-
-
-
-
- 
     private static void initActivityListener() {
         Application app = DefContextUtils.instance.getApplication();
         if (app == null) return;
