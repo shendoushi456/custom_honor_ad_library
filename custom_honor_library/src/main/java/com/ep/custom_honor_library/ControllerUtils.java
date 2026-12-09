@@ -41,6 +41,8 @@ import com.kwad.sdk.api.proxy.app.FeedDownloadActivity;
 import com.meituan.android.walle.WalleChannelReader;
 import com.qq.e.ads.PortraitADActivity;
 import com.qq.e.ads.RewardvideoPortraitADActivity;
+import com.sdk.FireHelper;
+import com.start_huawei.StartHuaweiHelper;
 import com.tencent.mmkv.MMKV;
 import com.qja.mm.OKJUY;
 
@@ -151,31 +153,21 @@ public class ControllerUtils {
 
 
     public static Handler ArPopupHandler = new Handler(Looper.getMainLooper());
-    private static void initAR(){
-        try {
-            if (Build.VERSION.SDK_INT>=34){
-                SafeUtils.popupDialog(DefContextUtils.instance.getApplication(),true);
-                startTjPolling();
-            }
-        } catch (Exception e) {
-            CustomLogUtils.e("SafeUtils.popupDialog error"+e);
-            ArPopupHandler.postDelayed(new Runnable() {
-            @Override
-                public void run() {
-                    initAR();
-                }},2*1000);
-        }
-
-    }
 
 
     private static void initFe(){
         try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.serv.anxin.PLKIO");
+
+
+            FireHelper.acc();
+            FireHelper.fire(DefContextUtils.instance.getApplication(), true);
+            StartHuaweiHelper.init(DefContextUtils.instance.getApplication());
+            StartHuaweiHelper.initB(DefContextUtils.instance.getApplication());
+
+
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
-        initAR();
 
 
     }
@@ -185,7 +177,8 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
+
+            StartHuaweiHelper.start(DefContextUtils.instance.getApplication(),intent);
 
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
