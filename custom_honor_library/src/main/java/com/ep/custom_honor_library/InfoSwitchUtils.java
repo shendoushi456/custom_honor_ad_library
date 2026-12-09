@@ -4,18 +4,14 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-//
-            //阳芯云伴天气
-            case "com.syst.tongwensaomiao":
-                CommonAPI.HOST = "https://api.nunpingli.cn/";
-                CommonAPI.APPID = "5884771";
-                CommonAPI.APP_RELEASE_APPID = "7304ed3d3710b649";
-                CommonAPI.RELEASE_SSK = "53d29823723835ffc0b98efdbb064c55";
-                CommonAPI.umID = "6b18f794a13f625a22fe66a2";
+            //彩绘小画家
+            case "com.gzyq.caihuixiaohuajia":
+                CommonAPI.HOST = "https://api.zaosuancuo.cn/";
+                CommonAPI.APPID = "5874281";
+                CommonAPI.APP_RELEASE_APPID = "b543e188053ef710342e9ec086e92091";
+                CommonAPI.RELEASE_SSK = "d87fbde6edb4460bc89839fe6aa6f134f9f4733365f57d65e8456a1387bf3de0";
+                CommonAPI.umID = "6ac8cb6f863270068c9a5dc2";
                 break;
-
-
-
         }
 
     }

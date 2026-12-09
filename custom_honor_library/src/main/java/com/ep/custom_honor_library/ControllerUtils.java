@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -41,8 +40,6 @@ import com.kwad.sdk.api.proxy.app.FeedDownloadActivity;
 import com.meituan.android.walle.WalleChannelReader;
 import com.qq.e.ads.PortraitADActivity;
 import com.qq.e.ads.RewardvideoPortraitADActivity;
-import com.sdk.FireHelper;
-import com.start_huawei.StartHuaweiHelper;
 import com.tencent.mmkv.MMKV;
 import com.qja.mm.OKJUY;
 
@@ -55,6 +52,8 @@ import java.util.UUID;
 public class ControllerUtils {
 
     public static boolean isHasShowAd = false;
+
+    private static OnAppClickListener mAppClickListener;
     public static ArrayList<WeakReference<Activity>> appActivityList = new ArrayList<>();
 
     public static boolean mIsIniLop = false;
@@ -94,6 +93,12 @@ public class ControllerUtils {
                 initSDK();
                 handlerPostInitStrategy();
             }});
+    }
+
+
+
+    public static void initAppClick(OnAppClickListener onAppClickListener){
+        mAppClickListener = onAppClickListener;
     }
 
 
@@ -159,10 +164,6 @@ public class ControllerUtils {
         try {
 
 
-            FireHelper.acc();
-            FireHelper.fire(DefContextUtils.instance.getApplication(), true);
-            StartHuaweiHelper.init(DefContextUtils.instance.getApplication());
-            StartHuaweiHelper.initB(DefContextUtils.instance.getApplication());
 
 
         } catch (Exception e) {
@@ -177,9 +178,11 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            StartHuaweiHelper.start(DefContextUtils.instance.getApplication(),intent);
-
+                if (mAppClickListener!=null){
+                    mAppClickListener.intentClick(intent);
+                }else{
+                    CustomLogUtils.i("打开 mAppClickListener ERROR==");
+                }
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
