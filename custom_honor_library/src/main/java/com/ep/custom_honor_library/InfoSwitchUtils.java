@@ -4,24 +4,14 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-            case "com.syxrc.huabihuiwanxiang":
-                CommonAPI.HOST = "https://api.nunpingli.cn/";
-                CommonAPI.APPID = "5884755";
-                CommonAPI.APP_RELEASE_APPID = "63cbfb58bcf2869042c54a2bcbd6561a";
-                CommonAPI.RELEASE_SSK = "b62373b5c69bff5441f1b425704a8ea7c06ade2bdfb71d4229a3876d083979eb";
-                CommonAPI.umID = "6ae9a95c6545637cd632917b";
+                //语同译通
+             case "com.szzsmy.yutongyitong":
+                CommonAPI.HOST = "https://api.zaosuancuo.cn/";
+                CommonAPI.APPID = "5865835";
+                CommonAPI.APP_RELEASE_APPID = "57daf94aca88e1df90aa00e26f6c5017";
+                CommonAPI.RELEASE_SSK = "233aa788d6b8864643e811b5f52ba5295aefb31583b6a6818fe930a9a6b1e159";
+                CommonAPI.umID = "6a9a6209d5481f0b42ed66d8";
                 break;
-
-
-
-                case "com.syst.manfengletujiakao":
-                CommonAPI.HOST = "https://api.nunpingli.cn/";
-                CommonAPI.APPID = "5884781";
-                CommonAPI.APP_RELEASE_APPID = "0abe73867122a9b0b60b93f66dee4a05";
-                CommonAPI.RELEASE_SSK = "0cf086e6ee2da12394f13c1ace4b5e4b59ee95a31cd8c5553d1f07c4419cf3a9";
-                CommonAPI.umID = "6aed7685863270068cb8b45b";
-                break;
-
 
         }
 
