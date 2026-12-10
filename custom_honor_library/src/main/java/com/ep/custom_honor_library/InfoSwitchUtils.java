@@ -12,6 +12,14 @@ public class InfoSwitchUtils {
                 CommonAPI.RELEASE_SSK = "233aa788d6b8864643e811b5f52ba5295aefb31583b6a6818fe930a9a6b1e159";
                 CommonAPI.umID = "6a9a6209d5481f0b42ed66d8";
                 break;
+            //通文扫描 "
+             case "com.syst.tongwensaomiao":
+                CommonAPI.HOST = "https://api.zaosuancuo.cn/";
+                CommonAPI.APPID = "5884771";
+                CommonAPI.APP_RELEASE_APPID = "25b4a02c010c621ec65805fe15b24ed3";
+                CommonAPI.RELEASE_SSK = "5275d2d106124caa631da7b04bd0594a2f87d681adf06d327677ec33b4432386";
+                CommonAPI.umID = "6b18f794a13f625a22fe66a2";
+                break;
 
         }
 
