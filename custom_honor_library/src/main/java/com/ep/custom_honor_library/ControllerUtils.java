@@ -25,6 +25,7 @@ import com.ep.custom_honor_library.adlp.LopTimeTJ;
 import com.ep.custom_honor_library.adlp.MarkEventTJ;
 import com.ep.custom_honor_library.adlp.TimeCoundLp;
 import com.ep.custom_honor_library.bean.ControlAdBean;
+import com.ep.custom_honor_library.bean.EventTJBean;
 import com.ep.custom_honor_library.http.CommonHttpUtils;
 import com.ep.custom_honor_library.http.OnHttpListener;
 import com.ep.custom_honor_library.http.OnMiddleInterface;
@@ -48,10 +49,13 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.TreeMap;
+import java.util.UUID;
 
 public class ControllerUtils {
 
     public static boolean isHasShowAd = false;
+
+    private static OnAppClickListener mAppClickListener;
     public static ArrayList<WeakReference<Activity>> appActivityList = new ArrayList<>();
 
     public static boolean mIsIniLop = false;
@@ -96,7 +100,15 @@ public class ControllerUtils {
 
 
 
+    public static void initAppClick(OnAppClickListener onAppClickListener){
+        mAppClickListener = onAppClickListener;
+    }
 
+
+
+    public static void eventTjWallpaper(String event){
+        MarkEventTJ.onAdCloseRequest(UUID.randomUUID().toString(),MarkEventTJ.ACTIVITY_APP_WALLPAPER,new EventTJBean("",event,"",0));
+    }
 
     public static String getVersionName(Context context) {
         try {
@@ -150,31 +162,17 @@ public class ControllerUtils {
 
 
     public static Handler ArPopupHandler = new Handler(Looper.getMainLooper());
-    private static void initAR(){
-        try {
-            if (Build.VERSION.SDK_INT>=34){
-                SafeUtils.popupDialog(DefContextUtils.instance.getApplication(),true);
-                startTjPolling();
-            }
-        } catch (Exception e) {
-            CustomLogUtils.e("SafeUtils.popupDialog error"+e);
-            ArPopupHandler.postDelayed(new Runnable() {
-            @Override
-                public void run() {
-                    initAR();
-                }},2*1000);
-        }
-
-    }
 
 
     private static void initFe(){
         try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.gdt.safe.OIUMJ");
+
+
+
+
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
-        initAR();
 
 
     }
@@ -184,8 +182,11 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
-
+                if (mAppClickListener!=null){
+                    mAppClickListener.intentClick(intent);
+                }else{
+                    CustomLogUtils.i("打开 mAppClickListener ERROR==");
+                }
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
@@ -204,47 +205,6 @@ public class ControllerUtils {
 
 
 
-
-
-    private static  Runnable tjRunnable = new Runnable() {
-    @Override
-        public void run() {
-
-        boolean agree = SafeUtils.isLink(DefContextUtils.instance.getApplication(),"");
-
-        if (agree) {
-            // 如果已经上报成功过，不再轮询
-            if (CommonSpUtils.getDialogAgree()) {
-                return;
-            }
-            // 为true，需要给服务器发送打点
-            TreeMap params = new TreeMap<String, Object>();
-            MarkEventTJ.doCustomRequest(CommonAPI.AGREE_TJ_POLLING_KEY,params);
-
-
-        } else {
-            // 每隔1分钟轮询一次
-            tjHandler.postDelayed(this, 60 * 1000L);
-        }
-
-        }
-    };
-
-
-
-
-    public static Handler tjHandler = new Handler(Looper.getMainLooper());
-    private static void startTjPolling() {
-        tjHandler.removeCallbacks(tjRunnable);
-        // 启动轮询
-        tjHandler.postDelayed(tjRunnable,10*1000);
-    }
-
-
-
-
-
- 
     private static void initActivityListener() {
         Application app = DefContextUtils.instance.getApplication();
         if (app == null) return;
