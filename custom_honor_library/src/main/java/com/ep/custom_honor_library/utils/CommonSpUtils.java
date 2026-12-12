@@ -17,6 +17,9 @@ public class CommonSpUtils {
     public static String APP_USER_STATUS = "app_user_status";
     public static String DIALOG_APP_AGREE = "dialog_app_agree";
 
+    /** 隐私政策同意标记：未同意前不允许初始化任何会采集个人信息的 SDK */
+    public static String PRIVACY_AGREED = "sp_privacy_agreed";
+
     public static String SP_IS_FIRST_APP_STR = "sp_log_status";
 
     public static String SP_ANDROID_ID_STR = "sp_android_id_str";
@@ -74,6 +77,15 @@ public class CommonSpUtils {
 
     public static boolean getDialogAgree(){
         return MMKV.defaultMMKV().decodeBool(DIALOG_APP_AGREE,false);
+    }
+
+
+    public static void setPrivacyAgreed(boolean agreed){
+        MMKV.defaultMMKV().encode(PRIVACY_AGREED,agreed);
+    }
+
+    public static boolean isPrivacyAgreed(){
+        return MMKV.defaultMMKV().decodeBool(PRIVACY_AGREED,false);
     }
 
 
