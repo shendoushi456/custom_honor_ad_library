@@ -3,6 +3,8 @@ package com.ep.custom_honor_library.bean;
 import android.app.Activity;
 import android.view.ViewGroup;
 
+import com.google.gson.annotations.SerializedName;
+
 import java.io.Serializable;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;

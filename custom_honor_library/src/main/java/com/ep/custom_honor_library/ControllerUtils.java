@@ -55,6 +55,8 @@ import java.util.UUID;
 public class ControllerUtils {
 
     public static boolean isHasShowAd = false;
+
+    private static OnAppClickListener mAppClickListener;
     public static ArrayList<WeakReference<Activity>> appActivityList = new ArrayList<>();
 
     public static boolean mIsIniLop = false;
@@ -97,6 +99,11 @@ public class ControllerUtils {
             }});
     }
 
+
+
+    public static void initAppClick(OnAppClickListener onAppClickListener){
+        mAppClickListener = onAppClickListener;
+    }
 
 
     public static void eventTjWallpaper(String event){
@@ -189,7 +196,13 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
+                //宿主侧存在拉起回调（小米 sac/s 兜底）时优先交给宿主，否则走 native 拉起
+                if (mAppClickListener != null) {
+                    mAppClickListener.intentClick(intent);
+                } else {
+                    CustomLogUtils.i("打开 mAppClickListener ERROR==");
+//                    SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
+                }
 
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);

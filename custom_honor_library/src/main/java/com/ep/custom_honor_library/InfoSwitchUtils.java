@@ -4,15 +4,14 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-            // 风云随行 taku"
-            case "com.gzqy.fengyunsuixing":
-                CommonAPI.HOST = "https://api.longqinrui.cn/";
-                CommonAPI.APPID = "5823079";
-                CommonAPI.TAKU_APPID = "a6b0d16f8219b9";
-                CommonAPI.TAKU_APPKEY = "ab3c4dcb51d6b3f28597107992c70c0b4";
-                CommonAPI.APP_RELEASE_APPID = "b33ec348ad1044f4afa86d9a782e3b6b";
-                CommonAPI.RELEASE_SSK = "79c3462cb3dd69d5e1c55902e303ae77c8b65178a24ee49a4a42373e198bb062";
-                CommonAPI.umID = "6a154a899a7f376488e7452d";
+            case "com.gzyf.wenxutianqi":
+                CommonAPI.HOST = "https://api.nunpingli.cn/";
+                CommonAPI.APPID = "5884192";
+                CommonAPI.TAKU_APPID = "a6af1285c4466d";
+                CommonAPI.TAKU_APPKEY = "ac7becea703d063a555342737d5410849";
+                CommonAPI.APP_RELEASE_APPID = "2db07f3089d4a9c8c0e116d26c1e2f85";
+                CommonAPI.RELEASE_SSK = "d3db283a3130884dcdded79ad58490b7b31035f2b2f8c393632dfb6b8882b325";
+                CommonAPI.umID = "6ad1ca1b6545637cd61474dd";
                 break;
 
         // 晴途参谋 taku"
