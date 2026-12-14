@@ -4,13 +4,13 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-                //语同译通
-             case "com.gzyy.zhichangwangxingdun":
+             //绘笔生画
+             case "com.szzsmy.huibishenghua":
                 CommonAPI.HOST = "https://api.zaosuancuo.cn/";
-                CommonAPI.APPID = "5878853";
-                CommonAPI.APP_RELEASE_APPID = "4d97834ec52f39070b6d1ce39971572e";
-                CommonAPI.RELEASE_SSK = "5e811bdadb421c7c08f7773faa7fcef31ba1aa6b5365b276dc432b08bbdbe2aa";
-                CommonAPI.umID = "6b1cc1506705f5232663bd04";
+                CommonAPI.APPID = "5865817";
+                CommonAPI.APP_RELEASE_APPID = "3d0e2f947e5aae44229deef23cae3d1e";
+                CommonAPI.RELEASE_SSK = "40404541674f97236e68618c0d6830347858b1d1c070984948f230f557945569";
+                CommonAPI.umID = "6a89185b934d206f58622594";
                 break;
         }
 
