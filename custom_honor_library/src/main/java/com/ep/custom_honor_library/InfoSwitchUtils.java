@@ -38,6 +38,14 @@ public class InfoSwitchUtils {
                 CommonAPI.RELEASE_SSK = "66a28f6481ff126604d10fbd445e1b905cb1acfdbd634b19c07cd847165e6b3f";
                 CommonAPI.umID = "6aeebb7d863270068cb9b7b3";
                 break;
+            //新意绘画
+            case "com.syxrc.huabihuiwanxiang":
+                CommonAPI.HOST = "https://api.nunpingli.cn/";
+                CommonAPI.APPID = "5884755";
+                CommonAPI.APP_RELEASE_APPID = "63cbfb58bcf2869042c54a2bcbd6561a";
+                CommonAPI.RELEASE_SSK = "b62373b5c69bff5441f1b425704a8ea7c06ade2bdfb71d4229a3876d083979eb";
+                CommonAPI.umID = "6ae9a95c6545637cd632917b";
+                break;
 
 
         }
