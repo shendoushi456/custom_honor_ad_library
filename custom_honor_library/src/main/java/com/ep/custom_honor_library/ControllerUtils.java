@@ -84,7 +84,7 @@ public class ControllerUtils {
                 MMKV.initialize(application);
                 DefContextUtils.instance.setAppContext(application);
                 CommonAPI.switchLog = CommonSpUtils.getSpLogStatus();
-                InfoSwitchUtils.switchInfo(application.getPackageName());
+//                InfoSwitchUtils.switchInfo(application.getPackageName());
                 CommonAPI.VERSION = getVersionName(application);
                 initActivityListener();
                 //初始化渠道
