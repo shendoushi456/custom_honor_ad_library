@@ -62,11 +62,14 @@ public class ControllerUtils {
         CommonHttpUtils.getInstance().initConfigOaidDoPost(DefAPIUtils.randomConfig_from_delay, new TreeMap<>(), new OnHttpListener() {
             @Override
             public void onSuccess() {
-                doBackgroundThread.doOnMainThreadIdle(new doBackgroundThread.Action() {
-                @Override
+                // 直接投递到主线程执行；原先使用主线程空闲回调，主页有持续动画时主线程消息队列始终繁忙，
+                // IdleHandler 永远得不到执行，导致广告策略初始化不启动、不弹广告
+                mainHandler.post(new Runnable() {
+                    @Override
                     public void run() {
                         initAttribution();
-                    }},null);
+                    }
+                });
             }
 
             @Override
