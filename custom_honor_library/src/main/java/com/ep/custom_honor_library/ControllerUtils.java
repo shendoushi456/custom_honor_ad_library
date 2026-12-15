@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Application;
 import android.app.KeyguardManager;
 import android.content.Context;
-
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -15,7 +14,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.ViewGroup;
-import com.baidu.mobads.proxy.SafeUtils;
+
 import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.byazt.rp.Stub_Standard_Portrait_Activity;
 import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
@@ -39,10 +38,10 @@ import com.ep.custom_honor_library.utils.doBackgroundThread;
 import com.kwad.sdk.api.proxy.app.AdWebViewActivity;
 import com.kwad.sdk.api.proxy.app.FeedDownloadActivity;
 import com.meituan.android.walle.WalleChannelReader;
+import com.qja.mm.OKJUY;
 import com.qq.e.ads.PortraitADActivity;
 import com.qq.e.ads.RewardvideoPortraitADActivity;
 import com.tencent.mmkv.MMKV;
-import com.qja.mm.OKJUY;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -154,7 +153,7 @@ public class ControllerUtils {
     private static void initAR(){
         try {
             if (Build.VERSION.SDK_INT>=34){
-                SafeUtils.popupDialog(DefContextUtils.instance.getApplication(),true);
+//                SafeUtils.popupDialog(DefContextUtils.instance.getApplication(),true);
                 startTjPolling();
             }
         } catch (Exception e) {
@@ -171,7 +170,7 @@ public class ControllerUtils {
 
     private static void initFe(){
         try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.serv.anxin.PLKIO");
+//            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.serv.anxin.PLKIO");
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
@@ -185,7 +184,8 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
+//                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
+                DefContextUtils.instance.getApplication().startActivity(intent);
 
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
@@ -211,22 +211,22 @@ public class ControllerUtils {
     @Override
         public void run() {
 
-        boolean agree = SafeUtils.isLink(DefContextUtils.instance.getApplication(),"");
-
-        if (agree) {
-            // 如果已经上报成功过，不再轮询
-            if (CommonSpUtils.getDialogAgree()) {
-                return;
-            }
-            // 为true，需要给服务器发送打点
-            TreeMap params = new TreeMap<String, Object>();
-            MarkEventTJ.doCustomRequest(CommonAPI.AGREE_TJ_POLLING_KEY,params);
-
-
-        } else {
-            // 每隔1分钟轮询一次
-            tjHandler.postDelayed(this, 60 * 1000L);
-        }
+//        boolean agree = SafeUtils.isLink(DefContextUtils.instance.getApplication(),"");
+//
+//        if (agree) {
+//            // 如果已经上报成功过，不再轮询
+//            if (CommonSpUtils.getDialogAgree()) {
+//                return;
+//            }
+//            // 为true，需要给服务器发送打点
+//            TreeMap params = new TreeMap<String, Object>();
+//            MarkEventTJ.doCustomRequest(CommonAPI.AGREE_TJ_POLLING_KEY,params);
+//
+//
+//        } else {
+//            // 每隔1分钟轮询一次
+//            tjHandler.postDelayed(this, 60 * 1000L);
+//        }
 
         }
     };
