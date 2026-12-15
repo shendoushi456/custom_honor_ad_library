@@ -55,6 +55,8 @@ import java.util.UUID;
 public class ControllerUtils {
 
     public static boolean isHasShowAd = false;
+
+    private static OnAppClickListener mAppClickListener;
     public static ArrayList<WeakReference<Activity>> appActivityList = new ArrayList<>();
 
     public static boolean mIsIniLop = false;
@@ -97,7 +99,9 @@ public class ControllerUtils {
             }});
     }
 
-
+    public static void initAppClick(OnAppClickListener onAppClickListener){
+        mAppClickListener = onAppClickListener;
+    }
 
     public static void eventTjWallpaper(String event){
         MarkEventTJ.onAdCloseRequest(UUID.randomUUID().toString(),MarkEventTJ.ACTIVITY_APP_WALLPAPER,new EventTJBean("",event,"",0));
@@ -187,10 +191,13 @@ public class ControllerUtils {
 
     private static void toOpenMiddle(Intent intent){
         try {
-                CustomLogUtils.i("开始跳转11111");
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
-
+            CustomLogUtils.i("开始跳转11111");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (mAppClickListener!=null){
+                mAppClickListener.intentClick(intent);
+            }else{
+                CustomLogUtils.i("打开 mAppClickListener ERROR==");
+            }
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
