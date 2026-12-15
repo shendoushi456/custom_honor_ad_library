@@ -6,12 +6,12 @@ public class InfoSwitchUtils {
         switch (info){
 
             //星擎气象快报
-            case "com.xhq.xingqingqixiangkuaibao":
-                CommonAPI.HOST = "https://api.xinghanqing.com/";
-                CommonAPI.APPID = "5946032";
-                CommonAPI.APP_RELEASE_APPID = "028b2fdb17485b5eda930a434ded4cbf";
-                CommonAPI.RELEASE_SSK = "83128c51e49e92f8655f8f72610e5fb31a12728bc3118167e81395b67974cea0";
-                CommonAPI.umID = "6b1a1ce4275dbc56a3f127e6";
+            case "com.syxcs.zhiyinzhaoxiangji":
+                CommonAPI.HOST = "https://api.hqsr.cn/";
+                CommonAPI.APPID = "5944601";
+                CommonAPI.APP_RELEASE_APPID = "b69bfd28b7b722561948cc68ce3c6137";
+                CommonAPI.RELEASE_SSK = "3b935177e366105c7a4138df23ab5fdc7bfb9c6862101e4e202c9a4535567db1";
+                CommonAPI.umID = "6b17736aa0e89126de860301";
                 break;
 
             //数擎达翻译
