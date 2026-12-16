@@ -68,35 +68,35 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
 
-    api 'com.google.code.gson:gson:2.9.0'
+    api 'com.google.code.gson:gson:2.10.1'
     api "com.squareup.retrofit2:converter-gson:2.3.0"
-    api 'com.tencent:mmkv-static:1.2.10'
+    api 'com.tencent:mmkv-static:1.2.11'
 
     api libs.com.blankj.utilcode
 
 //    implementation 'com.blankj:utilcode:1.28.1'
     api 'com.github.Petterpx.walle:library:1.0.4'
-    api  'com.bytedance.ads:AppConvert:2.0.1'
+    api  'com.bytedance.ads:AppConvert:2.0.6'
     implementation 'com.github.megatronking.stringfog:interface:5.0.0'
     implementation 'com.github.megatronking.stringfog:xor:5.0.0'
 
 
     // 友盟统计SDK
-    api  'com.umeng.umsdk:common:9.6.5'// 必选
+    api  'com.umeng.umsdk:common:9.6.8'// 必选
     api  'com.umeng.umsdk:asms:1.6.3'// 必选
-    api 'com.umeng.umsdk:apm:1.8.0'//推荐，错误分析升级为U-APM产品，关注crash数据需集成
-    api  'com.umeng.umsdk:share-core:7.1.7'//分享核心库，必选（为了获取umid）
+    api 'com.umeng.umsdk:apm:1.8.1'//推荐，错误分析升级为U-APM产品，关注crash数据需集成
+    api  'com.umeng.umsdk:share-core:7.1.9'//分享核心库，必选（为了获取umid）
 
     //获取OAID
-    api('com.github.gzu-liyujiang:Android_CN_OAID:4.2.9'){
-        runtimeOnly "com.huawei.hms:ads-identifier:3.4.62.300"
-        runtimeOnly "com.hihonor.mcs:ads-identifier:1.0.2.301"
+    api('com.github.gzu-liyujiang:Android_CN_OAID:4.2.17'){
+        runtimeOnly "com.huawei.hms:ads-identifier:3.4.92.300"
+        runtimeOnly "com.hihonor.mcs:ads-identifier:1.0.3.300"
     }
 
 
     api 'com.squareup.okhttp3:okhttp:5.0.0-alpha.11'
     api 'com.squareup.okhttp3:okhttp:3.14.9'
-    api 'com.google.code.gson:gson:2.9.0'
+    api 'com.google.code.gson:gson:2.10.1'
 
 
     api project(':modules:custom_honor_ad_library:aarlibrary:baidu_mobads_sdk_release')

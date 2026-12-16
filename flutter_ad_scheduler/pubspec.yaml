@@ -1,0 +1,15 @@
+name: flutter_ad_scheduler
+description: 天气应用的广告策略、投放调度、SDK 回调决策与业务请求
+publish_to: none
+
+environment:
+  sdk: '>=3.5.4 <3.6.0'
+  flutter: '3.24.5'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

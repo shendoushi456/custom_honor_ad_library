@@ -10,6 +10,7 @@ import com.bytedance.ads.convert.callback.BDConvertLifecycleCallback;
 import com.bytedance.ads.convert.config.BDConvertConfig;
 import com.bytedance.ads.convert.depend.CustomAndroidIDCallback;
 import com.bytedance.ads.convert.depend.CustomOaidCallback;
+import com.ep.custom_honor_library.BuildConfig;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.DefContextUtils;
 import com.github.gzuliyujiang.oaid.DeviceID;
@@ -27,7 +28,9 @@ public final class JuliangSDKUtils {
             DeviceID.getOAID(DefContextUtils.instance.getApplication(), new IGetter() {
                 @Override
                 public void onOAIDGetComplete(String result) {
-                    Log.e("AD_LOG", "APPlication result=OAID==" + result);
+                    if (BuildConfig.DEBUG) {
+                        Log.e("AD_LOG", "APPlication result=OAID==" + result);
+                    }
                     CommonSpUtils.setSpOaidStr(result);
                     initBDConvert(result, true);
                 }

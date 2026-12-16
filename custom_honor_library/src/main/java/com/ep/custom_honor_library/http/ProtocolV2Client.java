@@ -4,6 +4,7 @@ import android.os.Build;
 import android.util.Base64;
 import android.util.Log;
 
+import com.ep.custom_honor_library.BuildConfig;
 import com.ep.custom_honor_library.CommonAPI;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 
@@ -128,7 +129,9 @@ public class ProtocolV2Client {
     }
 
     public V2Response parseResponse(String respJson) throws JSONException {
-        Log.i("AD_LOG", "+respJson===" + respJson);
+        if (BuildConfig.DEBUG) {
+            Log.i("AD_LOG", "+respJson===" + respJson);
+        }
         JSONObject obj = new JSONObject(respJson);
         int code = obj.optInt("code", -1);
         String msg = obj.optString("msg", "");
@@ -149,7 +152,9 @@ public class ProtocolV2Client {
 
         byte[] plain = AesGcm.decrypt(obj.optString("payload", ""), encKey);
         String plainStr = new String(plain, StandardCharsets.UTF_8);
-        Log.i("AD_LOG", "String(plain, Charsets.UTF_8)===" + plainStr);
+        if (BuildConfig.DEBUG) {
+            Log.i("AD_LOG", "String(plain, Charsets.UTF_8)===" + plainStr);
+        }
 
         return new V2Response(code, msg, plainStr);
     }

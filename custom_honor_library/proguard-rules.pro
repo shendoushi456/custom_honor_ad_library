@@ -23,7 +23,6 @@
 -keep class * extends com.google.gson.reflect.TypeToken
 -keep class org.json.JSONObject {*;}
 -keep class com.google.gson.Gson {*;}
--keep class com.ep.custom_honor_library.bean.** { *; }
 
 # 优化 不优化输入的类文件
 -dontoptimize
@@ -75,5 +74,4 @@
 
 
 
--keep class com.ep.custom_honor_library.bean.** {*;}
 -keep class com.gg.ek.** {*;}

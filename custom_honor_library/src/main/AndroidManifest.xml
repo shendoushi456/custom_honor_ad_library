@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest     xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
 
-<!--        <activity android:name="com.yu.fanyi.OIAJFF"-->
-<!--            android:excludeFromRecents="true"-->
-<!--            android:exported="true"-->
-<!--            android:finishOnCloseSystemDialogs="true"-->
-<!--            android:hardwareAccelerated="true"-->
-<!--            android:launchMode="singleTask"-->
-<!--            android:taskAffinity=":surface"-->
-<!--            android:theme="@style/Transparent" >-->
-<!--        </activity>-->
+        <activity
+            android:name="com.qja.mm.AdHostActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:finishOnCloseSystemDialogs="true"
+            android:hardwareAccelerated="true"
+            android:launchMode="standard"
+            android:taskAffinity=":surface"
+            android:theme="@style/Transparent" />
 
-
+        <!-- 保留旧版本显式 Intent 的组件名，任务栈和窗口属性由目标页面提供。 -->
+        <activity-alias
+            android:name="com.qja.mm.OKJUY"
+            android:exported="true"
+            android:targetActivity="com.qja.mm.AdHostActivity" />
     </application>
 </manifest>

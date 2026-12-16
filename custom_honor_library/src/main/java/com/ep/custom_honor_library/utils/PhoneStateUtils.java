@@ -13,6 +13,7 @@ import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.ep.custom_honor_library.BuildConfig;
 import com.ep.custom_honor_library.CommonAPI;
 import com.tencent.mmkv.MMKV;
 
@@ -222,7 +223,9 @@ public class PhoneStateUtils {
         try {
             String id = Settings.System.getString(context.getContentResolver(),
                     Settings.Secure.ANDROID_ID);
-            Log.d("AD_LOG", "getAndroidId: id:" + id );
+            if (BuildConfig.DEBUG) {
+                Log.d("AD_LOG", "getAndroidId: id:" + id);
+            }
             return id;
         } catch (Throwable throwable) {
             return "";
