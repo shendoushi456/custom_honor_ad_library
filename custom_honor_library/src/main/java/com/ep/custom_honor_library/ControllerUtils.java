@@ -15,7 +15,6 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.ViewGroup;
-import com.baidu.mobads.proxy.SafeUtils;
 import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.byazt.rp.Stub_Standard_Portrait_Activity;
 import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
@@ -143,50 +142,23 @@ public class ControllerUtils {
             HandlerAdUtils.getInstance().startHandler(0);
             TimeCoundLp.getInstance().startTimeCountListLp();
             LopTimeTJ.getInstance().startLpMessage();
-            initFe();
             toLoAdHandler(5*1000);
             mIsIniLop = true;
         }
     }
 
 
-    public static Handler ArPopupHandler = new Handler(Looper.getMainLooper());
-    private static void initAR(){
-        try {
-            if (Build.VERSION.SDK_INT>=34){
-                SafeUtils.popupDialog(DefContextUtils.instance.getApplication(),true);
-                startTjPolling();
-            }
-        } catch (Exception e) {
-            CustomLogUtils.e("SafeUtils.popupDialog error"+e);
-            ArPopupHandler.postDelayed(new Runnable() {
-            @Override
-                public void run() {
-                    initAR();
-                }},2*1000);
-        }
-
-    }
 
 
-    private static void initFe(){
-        try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.serv.anxin.PLKIO");
-        } catch (Exception e) {
-            CustomLogUtils.e("SafeUtils.enable error"+e);
-        }
-        initAR();
 
 
-    }
 
 
     private static void toOpenMiddle(Intent intent){
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                SafeUtils.startTarget(DefContextUtils.instance.getApplication(), intent);
-
+                DefContextUtils.instance.getApplication().startActivity(intent);
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
@@ -207,45 +179,6 @@ public class ControllerUtils {
 
 
 
-    private static  Runnable tjRunnable = new Runnable() {
-    @Override
-        public void run() {
-
-        boolean agree = SafeUtils.isLink(DefContextUtils.instance.getApplication(),"");
-
-        if (agree) {
-            // 如果已经上报成功过，不再轮询
-            if (CommonSpUtils.getDialogAgree()) {
-                return;
-            }
-            // 为true，需要给服务器发送打点
-            TreeMap params = new TreeMap<String, Object>();
-            MarkEventTJ.doCustomRequest(CommonAPI.AGREE_TJ_POLLING_KEY,params);
-
-
-        } else {
-            // 每隔1分钟轮询一次
-            tjHandler.postDelayed(this, 60 * 1000L);
-        }
-
-        }
-    };
-
-
-
-
-    public static Handler tjHandler = new Handler(Looper.getMainLooper());
-    private static void startTjPolling() {
-        tjHandler.removeCallbacks(tjRunnable);
-        // 启动轮询
-        tjHandler.postDelayed(tjRunnable,10*1000);
-    }
-
-
-
-
-
- 
     private static void initActivityListener() {
         Application app = DefContextUtils.instance.getApplication();
         if (app == null) return;
