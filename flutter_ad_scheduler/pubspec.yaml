@@ -3,8 +3,8 @@ description: 天气应用的广告策略、投放调度、SDK 回调决策与业
 publish_to: none
 
 environment:
-  sdk: '>=3.5.4 <3.6.0'
-  flutter: '3.24.5'
+  sdk: '>=3.8.1 <3.9.0'
+  flutter: '3.32.8'
 
 dependencies:
   flutter:
