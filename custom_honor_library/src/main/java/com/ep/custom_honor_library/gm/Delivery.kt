@@ -7,63 +7,61 @@ internal interface DeliveryHost {
     fun foreground(): Boolean
     fun eligible() = sameEngine && foreground()
     fun ownsExposure(): Boolean
-    fun decide(message: Map<String, Any?>, reply: (Map<*, *>?) -> Unit)
-    fun fullLoaded()
+    fun callback(message: Map<String, Any?>, reply: (Map<*, *>?) -> Unit)
     fun finish()
     fun clear()
-    fun advance(exposedAt: Long)
 }
 
 internal class Revenue(val manager: Boolean, val ecpm: Map<String, Any?>?)
 
 /** 由主线程串行调用。SDK 可在 show 内同步回调，必须等前一条决策执行完毕再发下一条。 */
-internal class Delivery(private val format: String, private val host: DeliveryHost) {
+internal class Delivery(initialRequest: ByteArray, private val host: DeliveryHost) {
     private class Event(
         val name: String,
         val show: (() -> Unit)? = null,
-        val exposedAt: Long = 0,
-        val report: (() -> Unit)? = null
+        val details: Map<String, Any?> = emptyMap()
     )
 
     private val queue = ArrayDeque<Event>()
     private var busy = false
-    private var closed = false
-    private var state = "loading"
+    // 仅传递 Dart 签发的请求字节。回收后不再接受此 SDK 实例的迟到通知。
+    private var request: ByteArray? = initialRequest
 
     fun loaded(show: () -> Unit) = enqueue(Event("loaded", show = show))
     fun failed() = enqueue(Event("failed"))
-    fun exposed(exposedAt: Long, read: () -> Revenue, report: (Revenue) -> Unit) {
-        if (closed) return
-        // 立即提取快照，队列中只保留基础字段。读取异常不能当成空收益上报。
-        val revenue = try {
-            read()
+    fun exposed(exposedAt: Long, time: Long, read: () -> Revenue) {
+        if (request == null) return
+        val details = mutableMapOf<String, Any?>("exposedAt" to exposedAt, "time" to time)
+        try {
+            val revenue = read()
+            details["manager"] = revenue.manager
+            details["ecpm"] = revenue.ecpm
         } catch (_: RuntimeException) {
-            null
+            // 收益读取失败时仍转交真实曝光。缺少 manager 和成功读取到空收益不同。
         }
-        enqueue(Event("exposed", exposedAt = exposedAt, report = {
-            if (revenue != null) report(revenue)
-        }))
+        enqueue(Event("exposed", details = details))
     }
 
     private fun enqueue(event: Event) {
-        if (closed) return
+        if (request == null) return
         queue.addLast(event)
         dispatch()
     }
 
     private fun dispatch() {
-        if (busy || queue.isEmpty()) return
+        if (busy) return
+        val bytes = request ?: return
+        val event = queue.firstOrNull() ?: return
         busy = true
-        val event = queue.first()
         try {
             val data = mapOf(
-                "format" to format, "state" to state, "event" to event.name,
+                "request" to bytes, "event" to event.name,
                 "current" to host.current(), "foreground" to host.eligible(),
                 "ownsExposure" to (host.sameEngine && host.ownsExposure())
-            )
-            host.decide(data) { answer ->
+            ) + event.details
+            host.callback(data) { answer ->
                 // 同一次回复至多消费一次。超时或通道重建后的迟到回复不能影响新事件。
-                if (queue.firstOrNull() !== event) return@decide
+                if (queue.firstOrNull() !== event) return@callback
                 queue.removeFirst()
                 try {
                     apply(event, answer)
@@ -80,10 +78,9 @@ internal class Delivery(private val format: String, private val host: DeliveryHo
 
     private fun apply(event: Event, answer: Map<*, *>?) {
         if (answer == null) return abort()
-        state = answer["state"] as? String ?: return abort()
-        if (answer["fullLoaded"] == true && host.sameEngine) host.fullLoaded()
+        val next = (answer["request"] as? ByteArray)?.takeIf { it.isNotEmpty() }
         when (answer["action"]) {
-            "ignore" -> Unit
+            "ignore" -> if (next == null) close() else request = next
             "finish" -> abort()
             "clear" -> {
                 if (!host.current() || !host.eligible()) return abort()
@@ -92,31 +89,24 @@ internal class Delivery(private val format: String, private val host: DeliveryHo
             }
             "show" -> {
                 if (event.show == null || !host.current() || !host.eligible()) return abort()
+                request = next ?: return abort()
                 event.show.invoke()
             }
             "expose" -> {
-                val report = event.report ?: return abort()
+                if (event.name != "exposed") return abort()
                 close()
-                try {
-                    report()
-                } catch (_: RuntimeException) {
-                    // 收益读取、上报失败不能丢掉真实曝光。
-                }
-                if (answer["advance"] == true && host.sameEngine && host.ownsExposure()) {
-                    host.advance(event.exposedAt)
-                }
             }
             else -> abort()
         }
     }
 
     private fun close() {
-        closed = true
+        request = null
         queue.clear()
     }
 
     fun abort() {
-        if (closed) return
+        if (request == null) return
         close()
         if (host.current() || host.ownsExposure()) host.finish()
     }

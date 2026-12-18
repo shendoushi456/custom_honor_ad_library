@@ -1,5 +1,7 @@
 package com.ep.custom_honor_library.gm
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.ViewGroup
 import com.blankj.utilcode.util.ScreenUtils
@@ -12,23 +14,67 @@ import com.bytedance.sdk.openadsdk.TTAdSdk
 import com.bytedance.sdk.openadsdk.TTFullScreenVideoAd
 import com.bytedance.sdk.openadsdk.mediation.ad.MediationAdSlot
 import com.bytedance.sdk.openadsdk.mediation.manager.MediationAdEcpmInfo
-import com.ep.custom_honor_library.adlp.AdController.onMain
-import com.ep.custom_honor_library.adlp.AdRuntime
+import com.ep.custom_honor_library.ControllerUtils
+import com.ep.custom_honor_library.adlp.AdForeground
+import com.ep.custom_honor_library.adlp.AdPlatform
 import com.qja.mm.AdHostActivity
+import java.lang.ref.WeakReference
 
 /** 每次选位创建一个适配器。SDK 实例只随对应的回调传递，不跨请求缓存。 */
 internal class SdkAds(
-    private val plan: Map<*, *>,
-    private val format: String,
-    private val delivery: Delivery,
-    private val display: ((AdHostActivity, ViewGroup) -> Unit) -> Unit
-) {
-    private val page = plan["page"] as String
+    activity: AdHostActivity,
+    layout: ViewGroup,
+    private val generation: Long
+) : DeliveryHost {
+    private val owner = WeakReference(activity)
+    private val container = WeakReference(layout)
+    private val id = activity.requestId
+    private var consumed = false
+    private lateinit var delivery: Delivery
 
-    fun load(owner: AdHostActivity) {
+    override val sameEngine get() = generation == AdPlatform.generation
+    override fun current() = owner.get()?.isCurrentRequest(id) == true
+    override fun foreground() = owner.get()?.let { AdForeground.canShow(it, id) } == true
+    override fun ownsExposure() = owner.get()?.ownsExposure(id) == true
+
+    override fun finish() {
+        owner.get()?.takeIf { it.isCurrentRequest(id) || it.ownsExposure(id) }?.finish()
+    }
+
+    override fun clear() {
+        if (eligible()) ControllerUtils.lopClearApp() else finish()
+    }
+
+    override fun callback(message: Map<String, Any?>, reply: (Map<*, *>?) -> Unit) {
+        AdPlatform.callback(message, generation, ::ownsExposure) { answer -> onMain { reply(answer) } }
+    }
+
+    /** 选位的单次回复只允许操作收到原始 Intent 的窗口和请求。 */
+    fun execute(plan: Map<*, *>?) = onMain {
+        if (consumed) return@onMain
+        consumed = true
+        val activity = owner.get() ?: return@onMain
+        if (!eligible() || plan == null) return@onMain finish()
+        when (plan["action"]) {
+            "clear" -> clear()
+            "load" -> {
+                val request = plan["request"] as? ByteArray
+                if (request == null || request.isEmpty()) return@onMain finish()
+                delivery = Delivery(request, this)
+                try {
+                    load(activity, plan)
+                } catch (_: RuntimeException) {
+                    delivery.abort()
+                }
+            }
+            else -> finish()
+        }
+    }
+
+    private fun load(owner: AdHostActivity, plan: Map<*, *>) {
         val builder = AdSlot.Builder().setCodeId(plan["slot"] as String)
         val sdk = TTAdSdk.getAdManager().createAdNative(owner)
-        when (format) {
+        when (plan["format"]) {
             "full" -> {
                 val slot = builder.setOrientation(TTAdConstant.ORIENTATION_VERTICAL)
                     .setMediationAdSlot(
@@ -48,6 +94,15 @@ internal class SdkAds(
             }
             else -> delivery.abort()
         }
+    }
+
+    /** SDK 展示前再次检查焦点、原请求和会话，检查与调用均在主线程同一回合。 */
+    private fun display(show: (AdHostActivity, ViewGroup) -> Unit) {
+        val activity = owner.get() ?: return
+        val layout = container.get() ?: return finish()
+        if (!eligible()) return finish()
+        activity.markShowing(id)
+        show(activity, layout)
     }
 
     private inner class FullListener : TTAdNative.FullScreenVideoAdListener {
@@ -110,11 +165,7 @@ internal class SdkAds(
     private fun exposed(read: () -> Revenue) {
         val uptime = SystemClock.uptimeMillis()
         val time = System.currentTimeMillis()
-        onMain {
-            delivery.exposed(uptime, read) { revenue ->
-                AdRuntime.reportExposure(format, page, revenue.manager, revenue.ecpm, time)
-            }
-        }
+        onMain { delivery.exposed(uptime, time, read) }
     }
 
     private fun snapshot(manager: Boolean, info: MediationAdEcpmInfo?) =
@@ -126,4 +177,12 @@ internal class SdkAds(
                 "bidding" to it.reqBiddingType
             )
         })
+
+    private companion object {
+        val main = Handler(Looper.getMainLooper())
+
+        fun onMain(action: () -> Unit) {
+            if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post { action() }
+        }
+    }
 }

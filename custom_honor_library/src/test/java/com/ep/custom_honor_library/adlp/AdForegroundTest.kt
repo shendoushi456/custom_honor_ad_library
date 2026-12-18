@@ -5,7 +5,8 @@ import org.junit.Test
 
 class AdForegroundTest {
     private val windows = ForegroundWindows<String>()
-    private val permits = LaunchPermits()
+    private var generation = 1L
+    private val permits = LaunchPermits { generation }
 
     @Test fun requireInteractiveAndBothLockChecksToPass() {
         assertTrue(unlockedScreen(true, false, false))
@@ -68,5 +69,12 @@ class AdForegroundTest {
         val pending = permits.issue("a", 0, 6000)
         permits.clear()
         assertFalse(permits.consume(pending, "a", 0, 6001))
+    }
+
+    @Test fun newSessionCannotConsumePreviousWindowPermit() {
+        val pending = permits.issue("a", 0, 100)
+        generation++
+        assertFalse(permits.consume(pending, "a", 0, 101))
+        assertTrue(permits.consume(permits.issue("a", 0, 102), "a", 0, 103))
     }
 }

@@ -12,7 +12,7 @@ import android.os.Looper;
 import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.byazt.rp.Stub_Standard_Portrait_Activity;
 import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
-import com.ep.custom_honor_library.adlp.AdRuntime;
+import com.ep.custom_honor_library.adlp.AdPlatform;
 import com.ep.custom_honor_library.http.OnMiddleInterface;
 import com.ep.custom_honor_library.sdk.GmSdkUtils;
 import com.ep.custom_honor_library.sdk.JuliangSDKUtils;
@@ -46,7 +46,7 @@ public final class ControllerUtils {
             initActivityListener();
             CommonSpUtils.setSpChannelNumStr(WalleChannelReader.getChannel(application, "9"));
             initSDK();
-            AdRuntime.initialize();
+            AdPlatform.initialize();
         });
     }
 

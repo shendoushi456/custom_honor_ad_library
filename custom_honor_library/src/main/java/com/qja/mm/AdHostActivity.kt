@@ -5,9 +5,10 @@ import android.os.BadParcelableException
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.ep.custom_honor_library.CommonAPI
-import com.ep.custom_honor_library.adlp.AdController
 import com.ep.custom_honor_library.adlp.AdForeground
+import com.ep.custom_honor_library.adlp.AdPlatform
 import com.ep.custom_honor_library.databinding.MiddleAdActivityBinding
+import com.ep.custom_honor_library.gm.SdkAds
 import com.ep.custom_honor_library.http.OnMiddleInterface
 
 class AdHostActivity : AppCompatActivity(), OnMiddleInterface {
@@ -20,7 +21,7 @@ class AdHostActivity : AppCompatActivity(), OnMiddleInterface {
     var requestId = 0L
         private set
 
-    /** 加载回调必须携带进入控制器时的编号，防止旧请求操作新的页面内容。 */
+    /** 加载回调必须携带选位时的编号，防止旧请求操作新的页面内容。 */
     fun isCurrentRequest(id: Long): Boolean =
         id != 0L && id == requestId && !isFinishing && !isDestroyed
 
@@ -74,7 +75,16 @@ class AdHostActivity : AppCompatActivity(), OnMiddleInterface {
         if (!resumed || !hasWindowFocus() || !isCurrentRequest(requestId)) return
         // 缓存命中时 SDK 可同步展示，必须先消费请求，防止重复获焦再次派发。
         pending = null
-        AdController.request(this, binding.middleAdLayout, request.scene, request.index)
+        // 收到 Intent 和窗口获焦之间也可能发生宿主重建。
+        if (request.generation != AdPlatform.generation || !AdForeground.canShow(this, requestId)) {
+            return finish()
+        }
+        val sdk = SdkAds(this, binding.middleAdLayout, request.generation)
+        try {
+            AdPlatform.select(request.scene, request.index, sdk::execute)
+        } catch (_: RuntimeException) {
+            sdk.execute(null)
+        }
     }
 
     override fun onPause() {
@@ -98,13 +108,13 @@ class AdHostActivity : AppCompatActivity(), OnMiddleInterface {
     }
 }
 
-private data class AdRequest(val scene: String, val index: Int) {
+private data class AdRequest(val scene: String, val index: Int, val generation: Long) {
     companion object {
         fun parse(intent: Intent): AdRequest? {
             return try {
                 val scene = intent.getStringExtra(CommonAPI.INTENT_MIDDLE_FLAG) ?: return null
                 val index = intent.getIntExtra(CommonAPI.INTENT_MIDDLE_INDEX, 0)
-                if (scene.isBlank() || index < 0) null else AdRequest(scene, index)
+                if (scene.isBlank() || index < 0) null else AdRequest(scene, index, AdPlatform.generation)
             } catch (_: BadParcelableException) {
                 // 兼容入口可能收到其他进程传入、无法解包的参数。
                 null

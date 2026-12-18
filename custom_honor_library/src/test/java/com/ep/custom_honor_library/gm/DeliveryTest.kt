@@ -1,6 +1,8 @@
 package com.ep.custom_honor_library.gm
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,54 +20,56 @@ class DeliveryTest {
         override fun current() = current
         override fun foreground() = visible
         override fun ownsExposure() = owns
-        override fun decide(message: Map<String, Any?>, reply: (Map<*, *>?) -> Unit) {
+        override fun callback(message: Map<String, Any?>, reply: (Map<*, *>?) -> Unit) {
             messages += message
             replies += reply
         }
-        override fun fullLoaded() { actions += "loaded" }
         override fun finish() { actions += "finish" }
         override fun clear() { actions += "clear" }
-        override fun advance(exposedAt: Long) { actions += "advance:$exposedAt" }
     }
 
-    private val show = mapOf("state" to "showing", "action" to "show", "fullLoaded" to true)
-    private val expose = mapOf("state" to "shown", "action" to "expose", "advance" to true)
-    private val clear = mapOf("state" to "failed", "action" to "clear")
+    private val initial = byteArrayOf(1)
+    private val next = byteArrayOf(2)
+    private val show = mapOf("action" to "show", "request" to next)
+    private val expose = mapOf("action" to "expose")
+    private val clear = mapOf("action" to "clear")
 
     @Test
     fun synchronousExposureUsesOriginalTimeAndDoesNotReenterChannel() {
         val host = Host()
-        val delivery = Delivery("full", host)
+        val delivery = Delivery(initial, host)
         delivery.loaded {
             host.actions += "show"
             // SDK 子页面覆盖原容器，编号仍归属于此次展示。
             host.current = false
             host.visible = false
-            delivery.exposed(120, { Revenue(true, null) }) {
-                host.actions += "report"
-                error("收益缺失")
-            }
+            delivery.exposed(120, 1780000000000L) { Revenue(true, null) }
             assertEquals(1, host.messages.size)
         }
         host.replies.first()(show)
         host.replies.first()(show)
         assertEquals(2, host.messages.size)
-        assertEquals("loading", host.messages.first()["state"])
-        assertEquals("showing", host.messages.last()["state"])
+        assertSame(initial, host.messages.first()["request"])
+        assertSame(next, host.messages.last()["request"])
+        assertEquals(120L, host.messages.last()["exposedAt"])
+        assertEquals(1780000000000L, host.messages.last()["time"])
+        assertEquals(true, host.messages.last()["manager"])
+        assertTrue(host.messages.last().containsKey("ecpm"))
+        assertEquals(null, host.messages.last()["ecpm"])
         assertEquals("exposed", host.messages.last()["event"])
         assertEquals(false, host.messages.last()["current"])
         assertEquals(true, host.messages.last()["ownsExposure"])
         host.replies.last()(expose)
         host.replies.last()(expose)
         delivery.failed()
-        assertEquals(listOf("loaded", "show", "report", "advance:120"), host.actions)
+        assertEquals(listOf("show"), host.actions)
         assertEquals(2, host.messages.size)
     }
 
     @Test
     fun lateFailureCannotClearAnotherRequest() {
         val host = Host()
-        val delivery = Delivery("splash", host)
+        val delivery = Delivery(initial, host)
         delivery.failed()
         delivery.loaded { error("过期加载不应展示") }
         assertEquals(1, host.messages.size)
@@ -79,80 +83,90 @@ class DeliveryTest {
     @Test
     fun lostFocusPreventsShowAndGlobalClear() {
         val host = Host()
-        val first = Delivery("full", host)
+        val first = Delivery(initial, host)
         first.loaded { host.actions += "show" }
         host.visible = false
         host.replies.single()(show)
-        assertEquals(listOf("loaded", "finish"), host.actions)
+        assertEquals(listOf("finish"), host.actions)
 
         host.visible = true
-        Delivery("splash", host).failed()
+        Delivery(initial, host).failed()
         host.visible = false
         host.replies.last()(clear)
-        assertEquals(listOf("loaded", "finish", "finish"), host.actions)
+        assertEquals(listOf("finish", "finish"), host.actions)
     }
 
     @Test
-    fun lostOwnershipSuppressesAdvanceButNotActualRevenue() {
+    fun lostOwnershipStillReportsExposureWithNoWindowPermission() {
         val host = Host()
-        val delivery = Delivery("splash", host)
+        val delivery = Delivery(initial, host)
         delivery.loaded { host.actions += "show" }
-        host.replies.single()(mapOf("state" to "showing", "action" to "show"))
-        delivery.exposed(300, { Revenue(true, null) }) { host.actions += "report" }
+        host.replies.single()(show)
         host.owns = false
+        delivery.exposed(300, 5000) { Revenue(true, null) }
+        assertEquals(false, host.messages.last()["ownsExposure"])
+        assertEquals(true, host.messages.last()["manager"])
         host.replies.last()(expose)
-        assertEquals(listOf("show", "report"), host.actions)
+        assertEquals(listOf("show"), host.actions)
     }
 
     @Test
     fun engineSwitchPreventsOldLoadAndClearButRetainsExposureSnapshot() {
         val loading = Host()
-        Delivery("full", loading).loaded { loading.actions += "show" }
+        Delivery(initial, loading).loaded { loading.actions += "show" }
         loading.sameEngine = false
         loading.replies.single()(show)
         assertEquals(listOf("finish"), loading.actions)
 
         val failing = Host()
-        Delivery("splash", failing).failed()
+        Delivery(initial, failing).failed()
         failing.sameEngine = false
         failing.replies.single()(clear)
         assertEquals(listOf("finish"), failing.actions)
 
         val host = Host()
-        val delivery = Delivery("full", host)
+        val delivery = Delivery(initial, host)
         delivery.loaded {}
         host.replies.single()(show)
+        delivery.loaded { error("重复加载不应展示") }
         var price = "120"
-        delivery.exposed(500, { Revenue(true, mapOf("value" to price)) }) {
-            host.actions += it.ecpm?.get("value").toString()
-        }
+        delivery.exposed(500, 10000) { Revenue(true, mapOf("value" to price)) }
         price = "999"
         host.sameEngine = false
+        host.replies.last()(mapOf("action" to "ignore", "request" to next))
+        assertEquals(mapOf("value" to "120"), host.messages.last()["ecpm"])
+        assertEquals(false, host.messages.last()["foreground"])
+        assertEquals(false, host.messages.last()["ownsExposure"])
         host.replies.last()(expose)
-        assertEquals(listOf("loaded", "120"), host.actions)
+        assertTrue(host.actions.isEmpty())
     }
 
     @Test
-    fun invalidRevenueIsNotReportedButStillAdvances() {
+    fun invalidRevenueIsOmittedWithoutDroppingExposure() {
         val host = Host()
-        val delivery = Delivery("full", host)
+        val delivery = Delivery(initial, host)
         delivery.loaded {}
         host.replies.single()(show)
-        delivery.exposed(701, { error("收益不可读") }) { host.actions += "report" }
+        delivery.exposed(701, 10400) { error("收益不可读") }
+        assertEquals("exposed", host.messages.last()["event"])
+        assertEquals(701L, host.messages.last()["exposedAt"])
+        assertFalse(host.messages.last().containsKey("manager"))
+        assertFalse(host.messages.last().containsKey("ecpm"))
         host.replies.last()(expose)
-        assertEquals(listOf("loaded", "advance:701"), host.actions)
+        assertTrue(host.actions.isEmpty())
     }
 
     @Test
     fun channelFailureMayClosePausedOwnerButNeverItsReplacement() {
         for (owns in listOf(true, false)) {
             val host = Host()
-            val delivery = Delivery("splash", host)
+            val delivery = Delivery(initial, host)
             delivery.loaded {}
-            host.replies.single()(mapOf("state" to "showing", "action" to "show"))
+            host.replies.single()(show)
             host.current = false
             host.owns = owns
-            delivery.exposed(702, { Revenue(false, null) }) { host.actions += "report" }
+            delivery.exposed(702, 10400) { Revenue(false, null) }
+            assertEquals(false, host.messages.last()["manager"])
             host.replies.last()(null)
             assertEquals(if (owns) listOf("finish") else emptyList(), host.actions)
         }
@@ -161,15 +175,21 @@ class DeliveryTest {
     @Test
     fun queuedEventsFollowDartStateAndIgnoreDuplicateResponses() {
         val host = Host()
-        val delivery = Delivery("splash", host)
+        val delivery = Delivery(initial, host)
         delivery.loaded { host.actions += "show" }
         delivery.loaded { host.actions += "duplicate" }
         delivery.failed()
         assertEquals(1, host.messages.size)
-        host.replies.first()(mapOf("state" to "showing", "action" to "show"))
-        host.replies[1](mapOf("state" to "showing", "action" to "ignore"))
+        host.replies.first()(show)
+        val third = byteArrayOf(3)
+        host.replies[1](mapOf("action" to "ignore", "request" to third))
         host.replies[1](null)
         assertEquals(listOf("loaded", "loaded", "failed"), host.messages.map { it["event"] })
+        assertSame(third, host.messages.last()["request"])
+        assertEquals(
+            setOf("request", "event", "current", "foreground", "ownsExposure"),
+            host.messages.last().keys
+        )
         host.replies[2](clear)
         assertEquals(listOf("show", "clear"), host.actions)
     }
@@ -178,13 +198,39 @@ class DeliveryTest {
     fun channelLossAndSdkExceptionOnlyFinishTheirOwnRequest() {
         val old = Host()
         val current = Host()
-        Delivery("full", old).loaded { old.actions += "show" }
-        Delivery("full", current).loaded { error("展示异常") }
+        Delivery(initial, old).loaded { old.actions += "show" }
+        Delivery(initial, current).loaded { error("展示异常") }
         old.replies.first()(null)
         old.replies.first()(show)
         assertEquals(listOf("finish"), old.actions)
         assertTrue(current.actions.isEmpty())
         current.replies.first()(show)
-        assertEquals(listOf("loaded", "finish"), current.actions)
+        assertEquals(listOf("finish"), current.actions)
+    }
+
+    @Test
+    fun noShowWithoutContinuationOrAnActualLoadedCallback() {
+        for (bytes in listOf(null, byteArrayOf(), "错误类型")) {
+            val host = Host()
+            Delivery(initial, host).loaded { host.actions += "show" }
+            host.replies.single()(mapOf("action" to "show", "request" to bytes))
+            assertEquals(listOf("finish"), host.actions)
+        }
+        val failed = Host()
+        Delivery(initial, failed).failed()
+        failed.replies.single()(show)
+        assertEquals(listOf("finish"), failed.actions)
+    }
+
+    @Test
+    fun terminalIgnoreReleasesCallbacksWithoutClosingTheWindow() {
+        val host = Host()
+        val delivery = Delivery(initial, host)
+        delivery.failed()
+        delivery.loaded { host.actions += "show" }
+        host.replies.single()(mapOf("action" to "ignore"))
+        delivery.exposed(1, 2) { error("已回收的请求不应读取收益") }
+        assertEquals(1, host.messages.size)
+        assertTrue(host.actions.isEmpty())
     }
 }

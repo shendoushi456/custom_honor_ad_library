@@ -1,0 +1,116 @@
+package com.ep.custom_honor_library.adlp
+
+import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import com.ep.custom_honor_library.CommonAPI
+import com.ep.custom_honor_library.ControllerUtils
+import com.ep.custom_honor_library.http.AdTransport
+import com.ep.custom_honor_library.utils.CommonSpUtils
+import com.ep.custom_honor_library.utils.DefContextUtils
+import com.qja.mm.AdHostActivity
+import com.tencent.mmkv.MMKV
+import java.util.UUID
+
+/** 供 Java 初始化入口、引擎插件、窗口和 SDK 回调使用的原生接口。 */
+object AdPlatform {
+    private val port = AdEventPort(AndroidDevice)
+    val session get() = port.session
+    internal val generation get() = session.generation
+    internal val windowsEnabled get() = port.windowsEnabled
+
+    /** 仅由授权、生效检查和原生 SDK 初始化完成后的入口通知。 */
+    @JvmStatic
+    fun initialize() = port.initialize()
+
+    @JvmStatic
+    fun wallpaper(event: String) {
+        val time = AndroidDevice.wallTime()
+        AndroidDevice.at(AndroidDevice.uptime()) { port.wallpaper(event, time) }
+    }
+
+    internal fun select(scene: String, index: Int, reply: (Map<*, *>?) -> Unit) =
+        port.select(scene, index, reply)
+
+    internal fun callback(
+        data: Map<String, Any?>,
+        generation: Long,
+        ownsExposure: () -> Boolean,
+        reply: (Map<*, *>?) -> Unit
+    ) = port.callback(data, generation, ownsExposure, reply)
+}
+
+private object AndroidDevice : AdDevice {
+    private const val TOTAL = "cunhuo_time"
+    private const val REPORTED = "cunhuo_time:lastreport"
+    private const val ID = "uu_idid"
+    private val main = Handler(Looper.getMainLooper())
+
+    override fun uptime() = SystemClock.uptimeMillis()
+    override fun wallTime() = System.currentTimeMillis()
+    override fun at(time: Long, action: () -> Unit) {
+        main.postAtTime({ action() }, time)
+    }
+
+    override fun idle(action: () -> Unit) {
+        Looper.myQueue().addIdleHandler {
+            action()
+            false
+        }
+    }
+
+    override fun ticket() = AdForeground.ticket()
+    override fun window(ticket: Long?, commands: Map<*, *>) {
+        // 同一主线程回合内复核到期时的前台，清理后不能改用另一个窗口。
+        if (ticket != null && !AdForeground.accepts(ticket)) return
+        if (ticket == null && AdForeground.ticket() != null) return
+        if (commands["clearBefore"] == true) ControllerUtils.lopClearApp()
+        val open = commands["open"] as? Map<*, *>
+        val scene = open?.get("scene") as? String
+        val index = (open?.get("index") as? Number)?.toInt()
+        if (ticket != null && !scene.isNullOrBlank() && index != null && index >= 0) {
+            val app = DefContextUtils.instance.application
+            val intent = Intent(app, AdHostActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(CommonAPI.INTENT_MIDDLE_FLAG, scene)
+                .putExtra(CommonAPI.INTENT_MIDDLE_INDEX, index)
+            try {
+                AdForeground.authorize(intent, scene, index)
+                app.startActivity(intent)
+            } catch (error: RuntimeException) {
+                Log.w("AdPlatform", "广告页面启动失败 " + error.javaClass.simpleName)
+            }
+        }
+        if (commands["clearAfter"] == true) ControllerUtils.lopClearApp()
+    }
+
+    override fun oaid(callback: (Boolean) -> Unit) = AdTransport.withOaid(callback)
+    override fun configured() = CommonSpUtils.setUserStatus(true)
+
+    override fun read(): Map<String, Any?> {
+        val store = MMKV.defaultMMKV()
+        return mapOf(
+            "total" to store.decodeLong(TOTAL, 0L),
+            "lastReport" to store.decodeLong(REPORTED, 0L),
+            "uuid" to store.decodeString(ID),
+            "newUuid" to UUID.randomUUID().toString(),
+            "sdk" to Build.VERSION.SDK_INT
+        )
+    }
+
+    override fun write(fields: Map<*, *>) {
+        val store = MMKV.defaultMMKV()
+        (fields["lastReport"] as? Number)?.let { store.encode(REPORTED, it.toLong()) }
+        (fields["uuid"] as? String)?.let { store.encode(ID, it) }
+        (fields["total"] as? Number)?.let { store.encode(TOTAL, it.toLong()) }
+    }
+
+    override fun config(body: Map<*, *>, reply: (Int, String?) -> Unit) {
+        AdTransport.config(body) { reply(it.code, it.dataJson) }
+    }
+
+    override fun report(body: Map<*, *>, success: () -> Unit) = AdTransport.report(body, success)
+}

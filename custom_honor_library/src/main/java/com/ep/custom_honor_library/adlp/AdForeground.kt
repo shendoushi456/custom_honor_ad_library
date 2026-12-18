@@ -11,21 +11,21 @@ import android.os.SystemClock
 import com.qja.mm.AdHostActivity
 import java.util.UUID
 
-/** 内部打开页面时只授权这一次前台交接，场景或序号不符即作废。 */
-internal class LaunchPermits {
-    private data class Entry(val scene: String, val index: Int, val issued: Long)
+/** 切换宿主或重启调度引擎时，旧会话的前台交接凭据立即失效。 */
+internal class LaunchPermits(private val generation: () -> Long) {
+    private data class Entry(val scene: String, val index: Int, val issued: Long, val generation: Long)
     private val entries = mutableMapOf<String, Entry>()
 
     fun issue(scene: String, index: Int, now: Long): String {
         entries.entries.removeAll { now - it.value.issued > 5000L }
         val value = UUID.randomUUID().toString()
-        entries[value] = Entry(scene, index, now)
+        entries[value] = Entry(scene, index, now, generation())
         return value
     }
 
     fun consume(value: String, scene: String, index: Int, now: Long): Boolean {
         val expected = entries.remove(value) ?: return false
-        return expected.scene == scene && expected.index == index &&
+        return expected.generation == generation() && expected.scene == scene && expected.index == index &&
             now - expected.issued in 0L..5000L
     }
 
@@ -62,7 +62,7 @@ internal fun unlockedScreen(interactive: Boolean, keyguardLocked: Boolean, devic
 /** 仅保存在进程内，覆盖 Flutter 宿主、网页、广告容器以及 SDK 的 Activity。 */
 object AdForeground : Application.ActivityLifecycleCallbacks {
     private val windows = ForegroundWindows<Activity>()
-    private val permits = LaunchPermits()
+    private val permits = LaunchPermits { AdPlatform.generation }
     private const val PERMIT = "com.ep.custom_honor_library.launch"
 
     fun observe(application: Application) {
@@ -88,7 +88,7 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
     }
 
     fun canEnter(owner: AdHostActivity, intent: Intent, scene: String, index: Int): Boolean {
-        if (!AdRuntime.started || !windows.hasStartedWindow() || !unlocked(owner) ||
+        if (!AdPlatform.windowsEnabled || !windows.hasStartedWindow() || !unlocked(owner) ||
             owner.isDestroyed || owner.isFinishing) return false
         // 系统创建容器时前一页通常已经暂停。旧显式调用没有内部凭据时必须仍有前台窗口。
         val value = intent.getStringExtra(PERMIT) ?: return ticket() != null
@@ -97,7 +97,7 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
 
     @JvmStatic
     fun canShow(owner: AdHostActivity, requestId: Long): Boolean =
-        Looper.myLooper() == Looper.getMainLooper() && AdRuntime.started &&
+        Looper.myLooper() == Looper.getMainLooper() && AdPlatform.windowsEnabled &&
             owner.isCurrentRequest(requestId) && windows.isResumed(owner) && focused(owner)
 
     override fun onActivityStarted(activity: Activity) = windows.start(activity)

@@ -13,29 +13,33 @@ const _config = <Object?, Object?>{
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('jingyao/ad_schedule');
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  Future<Map<Object?, Object?>> plan(
-    Map<Object?, Object?> event, {
-    int? missed,
-  }) async {
-    final message = MethodCall('plan', {
-      'event': event,
-      'config': _config,
-      if (missed != null) 'missedMs': missed,
-    });
-    late Map<Object?, Object?> reply;
-    await messenger.handlePlatformMessage(
-      channel.name,
-      channel.codec.encodeMethodCall(message),
-      (data) => reply = channel.codec.decodeEnvelope(data!) as Map,
-    );
-    return reply;
-  }
+  test('先注册再通知就绪，单一通道可立即处理业务并区分正常与断线恢复', () async {
+    const channel = MethodChannel('jingyao/ad_schedule');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  test('ready 之前已接收 plan，正常调度与零毫秒恢复的协议不同', () async {
+    Future<Map> send(
+      String operation,
+      Map data, {
+      Object? snapshot,
+      int? missed,
+    }) async {
+      final message = MethodCall('business', {
+        'operation': operation,
+        'data': data,
+        if (snapshot != null) 'snapshot': snapshot,
+        if (missed != null) 'missedMs': missed,
+      });
+      late Map result;
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(message),
+        (data) => result = channel.codec.decodeEnvelope(data!) as Map,
+      );
+      return result;
+    }
+
     addTearDown(() {
       messenger.setMockMethodCallHandler(channel, null);
       channel.setMethodCallHandler(null);
@@ -44,63 +48,38 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'ready');
       ready++;
-      final start = await plan({'kind': 'start'});
+      expect(await send('initialize', {}), {'oaid': true});
+      final saved = await send('configResponse', {
+        'code': 0,
+        'body': {
+          'strategy': {'key': 'common'},
+        },
+      });
+      final start = await send('idle', {
+        'total': 0,
+        'sdk': 33,
+      }, snapshot: saved['snapshot']);
       expect(start['clearBefore'], isTrue);
       final first = (start['jobs'] as List).first as Map;
       expect(first['delayMs'], 0);
+      expect(first['target'], 'schedule');
       final tick = first['event'] as Map;
-      expect((await plan(tick))['open'], {'scene': 'interval_ad', 'index': 0});
-      expect(await plan(tick, missed: 0), {
+      final live = await send('schedule', tick, snapshot: start['snapshot']);
+      expect(live['open'], {'scene': 'interval_ad', 'index': 0});
+      expect(await send('schedule', tick, missed: 0), {
         'jobs': [
-          {'delayMs': 60000, 'event': tick},
+          {'target': 'schedule', 'delayMs': 60000, 'event': tick},
+        ],
+      });
+      expect(await send('schedule', tick, missed: 5000000000), {
+        'jobs': [
+          {'target': 'schedule', 'delayMs': 40000, 'event': tick},
         ],
       });
       return null;
     });
     await bindAdScheduler();
     expect(ready, 1);
-
-    final shown = await plan({
-      'kind': 'shown',
-      'scene': 'turn_time_one',
-      'index': 2,
-    });
-    final next = (shown['jobs'] as List).single as Map;
-    expect(next['delayMs'], 5000);
-    expect(await plan(next['event'] as Map), {
-      'clearBefore': true,
-      'open': {'scene': 'turn_time_one', 'index': 3},
-    });
-    expect(await plan({'kind': 'interval'}, missed: 5000000000), {
-      'jobs': [
-        {
-          'delayMs': 40000,
-          'event': {'kind': 'interval'}
-        },
-      ],
-    });
-  });
-
-  test('保留原连播，期间另一条重试不撤销已排定的清理和下一索引', () async {
-    messenger.setMockMethodCallHandler(channel, (call) async => null);
-    addTearDown(() {
-      messenger.setMockMethodCallHandler(channel, null);
-      channel.setMethodCallHandler(null);
-    });
-    await bindAdScheduler();
-    final shown = await plan({
-      'kind': 'shown',
-      'scene': 'turn_time_one',
-      'index': 1,
-    });
-    final job = (shown['jobs'] as List).single;
-    expect(job['delayMs'], 5000);
-    expect((await plan({'kind': 'retry'}))['open'],
-        {'scene': 'interval_ad', 'index': 0});
-    expect(await plan(job['event']), {
-      'clearBefore': true,
-      'open': {'scene': 'turn_time_one', 'index': 2},
-    });
   });
 
   test('长时间断连跳过整轮及恰好到期的任务，不执行清理和开窗', () {
@@ -114,7 +93,7 @@ void main() {
       'jobs': [
         {
           'delayMs': 20000,
-          'event': {'kind': 'interval'}
+          'event': {'kind': 'interval'},
         },
         {
           'delayMs': 60000,
@@ -127,7 +106,7 @@ void main() {
         },
         {
           'delayMs': 5000,
-          'event': {'kind': 'retry'}
+          'event': {'kind': 'retry'},
         },
       ],
     });
@@ -135,13 +114,14 @@ void main() {
       'jobs': [
         {
           'delayMs': 10000,
-          'event': {'kind': 'retry'}
+          'event': {'kind': 'retry'},
         },
       ],
     });
     expect(
-        resumeSchedule({'kind': 'retry'}, {..._config, 'fullLoaded': true}, 0),
-        {'jobs': []});
+      resumeSchedule({'kind': 'retry'}, {..._config, 'fullLoaded': true}, 0),
+      {'jobs': []},
+    );
   });
 
   test('单段次数极大时直接跳过段内已过次数，保留尚未到期的任务', () {
@@ -149,7 +129,7 @@ void main() {
       {'kind': 'beginList'},
       {
         ..._config,
-        'counts': [1000000000]
+        'counts': [1000000000],
       },
       500000000 * 60000 + 1,
     );
@@ -194,9 +174,13 @@ void main() {
       ],
     });
     expect(
-        resumeSchedule(
-            {...step, 'segmentCount': 2, 'segment': 1}, _config, 90000),
-        {'jobs': []});
+      resumeSchedule(
+        {...step, 'segmentCount': 2, 'segment': 1},
+        _config,
+        90000,
+      ),
+      {'jobs': []},
+    );
   });
 
   test('断连前的真实曝光与已安排的下一条均不跨引擎恢复', () {
@@ -228,13 +212,14 @@ void main() {
       final delay = job['delayMs'] as int;
       for (final delta in [0, 1, delay - 1]) {
         expect(
-            resumeSchedule(start, config, elapsed + delta),
-            {
-              'jobs': [
-                {'delayMs': delay - delta, 'event': job['event']},
-              ],
-            },
-            reason: '第 $step 次到期后经过 $delta 毫秒');
+          resumeSchedule(start, config, elapsed + delta),
+          {
+            'jobs': [
+              {'delayMs': delay - delta, 'event': job['event']},
+            ],
+          },
+          reason: '第 $step 次到期后经过 $delta 毫秒',
+        );
       }
       elapsed += delay;
       event = job['event'] as Map;
