@@ -12,8 +12,8 @@ internal interface AdDevice {
     fun wallTime(): Long
     fun at(time: Long, action: () -> Unit)
     fun idle(action: () -> Unit)
-    fun ticket(): Long?
-    fun window(ticket: Long?, commands: Map<*, *>)
+    /** 前后台均可执行窗口指令，是否亮屏解锁由原生在启动页面前检查。 */
+    fun window(commands: Map<*, *>)
     fun oaid(callback: (Boolean) -> Unit)
     fun configured()
     fun read(): Map<String, Any?>
@@ -25,7 +25,7 @@ internal interface AdDevice {
 internal class AdEventPort(private val device: AdDevice) {
     val session = AdSchedulerSession(device::uptime, device::at)
 
-    // 原生窗口安全门槛，只有已提交有效配置后的空闲事件允许开通。
+    // 原生窗口安全门槛，只有已提交有效配置后 Dart 下达的窗口指令才执行。
     var windowsEnabled = false
         private set
 
@@ -113,7 +113,7 @@ internal class AdEventPort(private val device: AdDevice) {
         }, windowBound = !exposed, due = origin) { result, recovery ->
             if (exposed && recovery == null && result?.get("action") == "expose" && origin != null &&
                 data["ownsExposure"] == true && current() && ownsExposure()) {
-                timers("delivery", result["jobs"], origin, null, generation)
+                timers("delivery", result["jobs"], origin, generation)
             }
             reply(result)
         }
@@ -122,7 +122,6 @@ internal class AdEventPort(private val device: AdDevice) {
     private fun event(
         operation: String,
         fields: Map<*, *> = emptyMap<String, Any>(),
-        ticket: Long? = if (operation == "idle") device.ticket() else null,
         owner: Long? = null
     ) {
         if (owner != null && owner != session.generation) return
@@ -145,13 +144,13 @@ internal class AdEventPort(private val device: AdDevice) {
                 windowsEnabled = true
             }
             if (storage) (result["write"] as? Map<*, *>)?.let(device::write)
-            if (timed && recovery == null && windowsEnabled) device.window(ticket, result)
-            timers(operation, result["jobs"], recovery ?: origin, ticket, owner)
+            if (timed && recovery == null && windowsEnabled) device.window(result)
+            timers(operation, result["jobs"], recovery ?: origin, owner)
         }
     }
 
-    /** Handler 只投递一次。零延时任务不能借用通道往返期间新恢复的窗口。 */
-    private fun timers(source: String, jobs: Any?, origin: Long, ticket: Long?, owner: Long?) {
+    /** Handler 只投递一次。 */
+    private fun timers(source: String, jobs: Any?, origin: Long, owner: Long?) {
         for (item in jobs as? List<*> ?: return) {
             val job = item as? Map<*, *> ?: continue
             val target = job["target"] as? String ?: continue
@@ -167,10 +166,7 @@ internal class AdEventPort(private val device: AdDevice) {
                 else -> false
             }
             if (!allowed) continue
-            device.at(origin + delay) {
-                val window = if (target == "schedule" && delay > 0L) device.ticket() else ticket
-                event(target, data, window, owner)
-            }
+            device.at(origin + delay) { event(target, data, owner) }
         }
     }
 }

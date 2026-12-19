@@ -75,26 +75,26 @@ private object AndroidDevice : AdDevice {
         }
     }
 
-    override fun ticket() = AdForeground.ticket()
-    override fun window(ticket: Long?, commands: Map<*, *>) {
-        // 同一主线程回合内复核到期时的前台，清理后不能改用另一个窗口。
-        if (ticket != null && !AdForeground.accepts(ticket)) return
-        if (ticket == null && AdForeground.ticket() != null) return
+    override fun window(commands: Map<*, *>) {
+        // 与原 Java 一致：定时到期即可开窗，不要求本应用在前台。清理与前后台无关，照常执行。
         if (commands["clearBefore"] == true) ControllerUtils.lopClearApp()
         val open = commands["open"] as? Map<*, *>
         val scene = open?.get("scene") as? String
         val index = (open?.get("index") as? Number)?.toInt()
-        if (ticket != null && !scene.isNullOrBlank() && index != null && index >= 0) {
+        if (!scene.isNullOrBlank() && index != null && index >= 0) {
             val app = DefContextUtils.instance.application
-            val intent = Intent(app, AdHostActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(CommonAPI.INTENT_MIDDLE_FLAG, scene)
-                .putExtra(CommonAPI.INTENT_MIDDLE_INDEX, index)
-            try {
-                AdForeground.authorize(intent, scene, index)
-                app.startActivity(intent)
-            } catch (error: RuntimeException) {
-                Log.w("AdPlatform", "广告页面启动失败 " + error.javaClass.simpleName)
+            // 沿用原 Java 的限制：熄屏或锁屏时不弹出广告。
+            if (AdForeground.unlocked(app)) {
+                val intent = Intent(app, AdHostActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(CommonAPI.INTENT_MIDDLE_FLAG, scene)
+                    .putExtra(CommonAPI.INTENT_MIDDLE_INDEX, index)
+                try {
+                    AdForeground.authorize(intent, scene, index)
+                    app.startActivity(intent)
+                } catch (error: RuntimeException) {
+                    Log.w("AdPlatform", "广告页面启动失败 " + error.javaClass.simpleName)
+                }
             }
         }
         if (commands["clearAfter"] == true) ControllerUtils.lopClearApp()

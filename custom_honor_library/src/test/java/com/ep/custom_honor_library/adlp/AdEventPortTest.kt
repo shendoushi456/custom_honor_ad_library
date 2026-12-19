@@ -8,9 +8,9 @@ import org.junit.Test
 class AdEventPortTest {
     private class Device : AdDevice {
         var now = 0L
-        var window: Long? = 9L
         val at = mutableListOf<Pair<Long, () -> Unit>>()
-        val tickets = mutableListOf<Long?>()
+        /** 每次到期事件交给原生的窗口指令，不含任何前台信息。 */
+        val windows = mutableListOf<Map<*, *>>()
         val store = mutableMapOf<String, Any?>("total" to 0L, "lastReport" to 0L, "sdk" to 33)
         var approved = false
         var attempts = 0
@@ -28,8 +28,7 @@ class AdEventPortTest {
             idles++
             idle = action
         }
-        override fun ticket() = window
-        override fun window(ticket: Long?, commands: Map<*, *>) { tickets.add(ticket) }
+        override fun window(commands: Map<*, *>) { windows.add(commands) }
         override fun oaid(callback: (Boolean) -> Unit) {
             attempts++
             callback(false)
@@ -137,27 +136,28 @@ class AdEventPortTest {
         assertTrue(device.requested.isEmpty())
     }
 
-    @Test fun zeroDelayInheritsTheOriginalWindowAndPositiveDelayCapturesAtDeadline() {
-        device.window = null
+    @Test fun windowCommandsDoNotDependOnAForegroundWindow() {
         start(job(0))
-        device.window = 10L
+        // 空闲事件开通后的指令先到达一次。
+        assertEquals(1, device.windows.size)
         device.until(0L)
         assertEquals("schedule", last["operation"])
         assertEquals(mapOf("kind" to "interval"), data)
         assertArrayEquals(byteArrayOf(2), last["snapshot"] as ByteArray)
         device.until(120L)
         val reply = replies.last()
-        reply(mapOf("jobs" to listOf(job(1000))))
-        reply(mapOf("jobs" to listOf(job(1500))))
-        assertEquals(listOf(null, null), device.tickets)
+        val open = mapOf("scene" to "interval_ad", "index" to 0)
+        reply(mapOf("open" to open, "jobs" to listOf(job(1000))))
+        // 同一事件只执行第一次回复的指令，晚到的回复不再开窗。
+        reply(mapOf("open" to mapOf("scene" to "later" to 0), "jobs" to listOf(job(1500))))
+        assertEquals(listOf(null, open), device.windows.map { it["open"] })
         device.until(999L)
-        device.window = 11L
+        assertEquals(2, device.windows.size)
         device.until(1000L)
-        device.window = 12L
         assertFalse(last.containsKey("snapshot"))
         answer()
+        assertEquals(3, device.windows.size)
         device.until(1600L)
-        assertEquals(listOf(null, null, 11L), device.tickets)
         assertEquals(2, messages.count { it["operation"] == "schedule" })
     }
 
@@ -168,16 +168,17 @@ class AdEventPortTest {
         session.connect(engine)
         assertEquals(1500L, last["missedMs"])
         answer(mapOf("clearBefore" to true, "jobs" to listOf(job(58500))))
-        assertEquals(1, device.tickets.size)
+        // 恢复计算只排定未来时钟，不执行窗口指令。
+        assertEquals(1, device.windows.size)
         device.until(60999L)
         assertEquals(1, messages.count { it["operation"] == "schedule" })
         device.until(61000L)
         assertFalse(last.containsKey("missedMs"))
         answer()
-        assertEquals(2, device.tickets.size)
+        assertEquals(2, device.windows.size)
     }
 
-    @Test fun missedDeadlineInQueueCannotBorrowANewerWindow() {
+    @Test fun missedDeadlineInQueueDoesNotRunWindowCommands() {
         start(job(100L))
         port.wallpaper("事件", device.wallTime())
         device.until(10100L)
@@ -186,7 +187,7 @@ class AdEventPortTest {
         assertEquals("schedule", last["operation"])
         assertEquals(10000L, last["missedMs"])
         answer(mapOf("clearBefore" to true))
-        assertEquals(1, device.tickets.size)
+        assertEquals(1, device.windows.size)
     }
 
     @Test fun loadingPrecedesTimerWithoutChangingDueWindowOrDeadline() {
@@ -195,13 +196,12 @@ class AdEventPortTest {
         port.callback(mapOf("event" to "loaded"), session.generation, { false }) {}
         device.until(5000L)
         assertEquals("delivery", last["operation"])
-        device.window = 10L
         device.until(5050L)
         answer(mapOf("snapshot" to byteArrayOf(3), "action" to "show"))
         assertEquals("schedule", last["operation"])
         assertArrayEquals(byteArrayOf(3), last["snapshot"] as ByteArray)
         answer(mapOf("jobs" to listOf(job(10000))))
-        assertEquals(listOf(9L, 9L), device.tickets)
+        assertEquals(2, device.windows.size)
         device.until(14999L)
         assertEquals(1, messages.count { it["operation"] == "schedule" })
         device.until(15000L)
@@ -223,7 +223,7 @@ class AdEventPortTest {
         assertEquals(50L, last["missedMs"])
         assertArrayEquals(byteArrayOf(2), last["snapshot"] as ByteArray)
         answer(mapOf("open" to empty))
-        assertEquals(1, device.tickets.size)
+        assertEquals(1, device.windows.size)
     }
 
     @Test fun exposureUsesSdkTimeAndOnlyItsOwnSessionCanAdvance() {
@@ -240,7 +240,7 @@ class AdEventPortTest {
         session.disconnect(engine)
         session.connect(engine)
         answer(mapOf("clearBefore" to true))
-        assertEquals(1, device.tickets.size)
+        assertEquals(1, device.windows.size)
     }
 
     @Test fun disconnectAfterExposureDoesNotReplayScheduledAdvance() {
@@ -317,7 +317,7 @@ class AdEventPortTest {
         port.wallpaper("事件", device.wallTime())
         answer(mapOf("clearBefore" to true, "jobs" to listOf(job(1L))))
         device.until(11000L)
-        assertEquals(1, device.tickets.size)
+        assertEquals(1, device.windows.size)
         assertEquals(1, device.attempts)
         assertEquals("wallpaper", last["operation"])
     }

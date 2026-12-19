@@ -3,6 +3,7 @@ package com.ep.custom_honor_library.adlp
 import org.junit.Assert.*
 import org.junit.Test
 
+/** 开窗不再依赖前台窗口。这里只覆盖仍保留的亮屏解锁条件、容器恢复状态和一次性交接凭据。 */
 class AdForegroundTest {
     private val windows = ForegroundWindows<String>()
     private var generation = 1L
@@ -16,44 +17,28 @@ class AdForegroundTest {
         assertFalse(unlockedScreen(true, true, true))
     }
 
-    @Test fun startedOrPausedWindowIsInsufficient() {
-        windows.start("首页")
-        assertTrue(windows.hasStartedWindow())
-        assertNull(windows.ticket { true })
-        windows.resume("首页")
-        val active = windows.ticket { true }
-        assertNotNull(active)
-        assertFalse(windows.accepts(active) { false })
-        assertFalse(windows.accepts(null) { true })
-        windows.pause("首页")
-        assertFalse(windows.accepts(active) { true })
-        assertTrue(windows.hasStartedWindow())
-        windows.stop("首页")
-        assertFalse(windows.hasStartedWindow())
-    }
-
-    @Test fun previousRequestCannotUseAResumedWindow() {
-        windows.start("容器")
-        windows.resume("容器")
-        val old = windows.ticket { true }
-        windows.pause("容器")
+    @Test fun pausedWindowLosesForegroundUntilItResumesAgain() {
         windows.resume("容器")
         assertTrue(windows.isResumed("容器"))
-        assertFalse(windows.accepts(old) { true })
-        assertTrue(windows.accepts(windows.ticket { true }) { true })
+        assertTrue(windows.hasForeground { true })
+        windows.pause("容器")
+        assertFalse(windows.isResumed("容器"))
+        assertFalse(windows.hasForeground { true })
+        windows.resume("容器")
+        windows.stop("容器")
+        assertFalse(windows.isResumed("容器"))
+        windows.stop("未恢复的页面")
+        assertFalse(windows.hasForeground { true })
     }
 
-    @Test fun onlyFocusedWindowCanHandOffToSdk() {
-        listOf("首页", "网页", "容器", "第三方页面").forEach {
-            windows.start(it)
-            windows.resume(it)
-        }
-        val web = windows.ticket { it == "网页" }
-        assertNotNull(web)
-        assertFalse(windows.accepts(web) { it == "第三方页面" })
-        windows.stop("网页")
-        assertFalse(windows.accepts(web) { true })
-        assertTrue(windows.isResumed("首页"))
+    @Test fun legacyEntryStillNeedsAFocusedForegroundWindow() {
+        windows.resume("首页")
+        windows.resume("网页")
+        assertFalse(windows.hasForeground { it == "容器" })
+        assertTrue(windows.hasForeground { it == "网页" })
+        windows.pause("网页")
+        windows.pause("首页")
+        assertFalse(windows.hasForeground { true })
     }
 
     @Test fun permissionIsBoundToSceneAndIndexAndUsableOnce() {
@@ -64,11 +49,9 @@ class AdForegroundTest {
         assertFalse(permits.consume(permits.issue("a", 2, 300), "a", 1, 301))
     }
 
-    @Test fun expiredOrBackgroundHandoffIsRejected() {
+    @Test fun expiredHandoffIsRejected() {
         assertFalse(permits.consume(permits.issue("a", 0, 0), "a", 0, 5001))
-        val pending = permits.issue("a", 0, 6000)
-        permits.clear()
-        assertFalse(permits.consume(pending, "a", 0, 6001))
+        assertTrue(permits.consume(permits.issue("a", 0, 6000), "a", 0, 11000))
     }
 
     @Test fun newSessionCannotConsumePreviousWindowPermit() {

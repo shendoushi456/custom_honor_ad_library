@@ -3,6 +3,7 @@ package com.ep.custom_honor_library.adlp
 import android.app.Activity
 import android.app.Application
 import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
@@ -11,7 +12,7 @@ import android.os.SystemClock
 import com.qja.mm.AdHostActivity
 import java.util.UUID
 
-/** 切换宿主或重启调度引擎时，旧会话的前台交接凭据立即失效。 */
+/** 切换宿主或重启调度引擎时，旧会话的开窗交接凭据立即失效。 */
 internal class LaunchPermits(private val generation: () -> Long) {
     private data class Entry(val scene: String, val index: Int, val issued: Long, val generation: Long)
     private val entries = mutableMapOf<String, Entry>()
@@ -28,32 +29,23 @@ internal class LaunchPermits(private val generation: () -> Long) {
         return expected.generation == generation() && expected.scene == scene && expected.index == index &&
             now - expected.issued in 0L..5000L
     }
-
-    fun clear() = entries.clear()
 }
 
-/** 每次恢复分配新编号。即便同一个 Activity 很快从后台回来也不能消费旧请求。 */
+/**
+ * 记录已恢复的窗口。即便同一个 Activity 很快从后台回来也不能消费旧请求。
+ * 只用于确认容器自身是否仍在最前，不再作为调度开窗的前台门槛。
+ */
 internal class ForegroundWindows<T> {
-    private var serial = 0L
-    private val started = mutableSetOf<T>()
-    private val resumed = linkedMapOf<T, Long>()
+    private val resumed = mutableSetOf<T>()
 
-    fun start(owner: T) { started += owner }
-    fun resume(owner: T) { resumed[owner] = ++serial }
-    fun pause(owner: T) { resumed.remove(owner) }
-    fun stop(owner: T) {
-        pause(owner)
-        started.remove(owner)
-    }
-
-    fun hasStartedWindow() = started.isNotEmpty()
-    fun ticket(eligible: (T) -> Boolean): Long? =
-        resumed.entries.lastOrNull { (owner, _) -> eligible(owner) }?.value
-
-    fun accepts(id: Long?, eligible: (T) -> Boolean): Boolean =
-        id != null && resumed.any { (owner, token) -> token == id && eligible(owner) }
+    fun resume(owner: T) { resumed += owner }
+    fun pause(owner: T) { resumed -= owner }
+    fun stop(owner: T) = pause(owner)
 
     fun isResumed(owner: T) = owner in resumed
+
+    /** 仅旧显式 Intent 使用：没有内部凭据时，必须有仍在前台且亮屏解锁的窗口。 */
+    fun hasForeground(eligible: (T) -> Boolean): Boolean = resumed.any(eligible)
 }
 
 internal fun unlockedScreen(interactive: Boolean, keyguardLocked: Boolean, deviceLocked: Boolean) =
@@ -69,9 +61,10 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
         application.registerActivityLifecycleCallbacks(this)
     }
 
-    private fun unlocked(owner: Activity): Boolean = runCatching {
-        val power = owner.getSystemService(PowerManager::class.java)
-        val lock = owner.getSystemService(KeyguardManager::class.java)
+    /** 沿用原 Java 的限制：屏幕可交互且未上锁。熄屏或锁屏时不弹出广告。 */
+    internal fun unlocked(context: Context): Boolean = runCatching {
+        val power = context.getSystemService(PowerManager::class.java)
+        val lock = context.getSystemService(KeyguardManager::class.java)
         unlockedScreen(power.isInteractive, lock.isKeyguardLocked, lock.isDeviceLocked)
     }.getOrDefault(false)
 
@@ -79,19 +72,17 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
         !owner.isDestroyed && !owner.isFinishing && !owner.isInPictureInPictureMode &&
             owner.hasWindowFocus() && owner.window.decorView.isShown && unlocked(owner)
 
-    /** 到期时、Dart 返回时各检查一次，不能借后来恢复的页面打开旧广告。 */
-    internal fun ticket(): Long? = windows.ticket(::focused)
-    internal fun accepts(ticket: Long?): Boolean = windows.accepts(ticket, ::focused)
-
+    /** 调度开窗不再要求本应用处于前台，容器进入和 SDK 展示前各自校验。 */
     internal fun authorize(intent: Intent, scene: String, index: Int) {
         intent.putExtra(PERMIT, permits.issue(scene, index, SystemClock.uptimeMillis()))
     }
 
     fun canEnter(owner: AdHostActivity, intent: Intent, scene: String, index: Int): Boolean {
-        if (!AdPlatform.windowsEnabled || !windows.hasStartedWindow() || !unlocked(owner) ||
+        // 前后台均可进入。熄屏、锁屏或容器已销毁时不进入。
+        if (!AdPlatform.windowsEnabled || !unlocked(owner) ||
             owner.isDestroyed || owner.isFinishing) return false
-        // 系统创建容器时前一页通常已经暂停。旧显式调用没有内部凭据时必须仍有前台窗口。
-        val value = intent.getStringExtra(PERMIT) ?: return ticket() != null
+        // 调度开窗携带一次性凭据，绑定场景、索引和会话。旧显式调用没有内部凭据时必须仍有前台窗口。
+        val value = intent.getStringExtra(PERMIT) ?: return windows.hasForeground(::focused)
         return permits.consume(value, scene, index, SystemClock.uptimeMillis())
     }
 
@@ -100,13 +91,10 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
         Looper.myLooper() == Looper.getMainLooper() && AdPlatform.windowsEnabled &&
             owner.isCurrentRequest(requestId) && windows.isResumed(owner) && focused(owner)
 
-    override fun onActivityStarted(activity: Activity) = windows.start(activity)
+    override fun onActivityStarted(activity: Activity) = Unit
     override fun onActivityResumed(activity: Activity) = windows.resume(activity)
     override fun onActivityPaused(activity: Activity) = windows.pause(activity)
-    override fun onActivityStopped(activity: Activity) {
-        windows.stop(activity)
-        if (!windows.hasStartedWindow()) permits.clear()
-    }
+    override fun onActivityStopped(activity: Activity) = windows.stop(activity)
     override fun onActivityDestroyed(activity: Activity) = onActivityStopped(activity)
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
