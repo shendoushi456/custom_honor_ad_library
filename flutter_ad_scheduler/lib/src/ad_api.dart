@@ -12,11 +12,9 @@ typedef _Reply = Map<String, Object?>;
 
 /// 每条已提交消息只产生一次应答。主机只执行本次允许的窗口、SDK、存储和传输操作。
 class AdApi {
-  const AdApi(this._channel, {V2Client Function(MethodChannel)? transport})
-    : _transport = transport;
+  const AdApi(this._channel);
 
   final MethodChannel _channel;
-  final V2Client Function(MethodChannel)? _transport;
 
   Future<_Reply> handle(Map message, AdSession session) async {
     final pending = <({String action, Map<String, Object?> body})>[];
@@ -210,7 +208,7 @@ class AdApi {
 
   /// 回复成功后依次发送队列中的请求，并把结果回报给原生。
   void _flush(List<({String action, Map<String, Object?> body})> pending) {
-    final client = (_transport ?? v2ClientFactory)(_channel);
+    final client = v2ClientFactory(_channel);
     final requests = List.of(pending);
     pending.clear();
     unawaited(() async {
