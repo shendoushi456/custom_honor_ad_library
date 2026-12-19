@@ -11,17 +11,13 @@ class AdSchedulerSessionTest {
     private val messages = mutableListOf<Map<String, Any>>()
     private val replies = mutableListOf<(Map<*, *>?) -> Unit>()
     private val results = mutableListOf<Map<*, *>?>()
-    private val sent = mutableListOf<Map<*, *>>()
-    private val config = mapOf("action" to "config", "from" to "from_delay")
-    private val post = V2Post("config") { sent.add(it) }
     private val empty = emptyMap<String, Any>()
     private fun engine() = AdPlanner { data, callback ->
         messages += data
         replies += callback
     }
     private val port = engine()
-    private fun id() = messages.last()["postId"] as Long
-    private fun submit() = session.send("oaid", { empty }, post = post) { result, _ -> results.add(result) }
+    private fun oaid() = session.send("oaid", { empty }) { result, _ -> results.add(result) }
     private fun select() = session.send("select", { empty }, windowBound = true) { result, _ -> results.add(result) }
 
     @Test fun noWindowRequestsBeforeReadyAndNoTransferAcrossConnections() {
@@ -34,13 +30,12 @@ class AdSchedulerSessionTest {
         replies.first()(mapOf("action" to "load"))
         assertEquals(listOf(null, null, null), results)
         assertEquals(1, messages.size)
-        assertFalse(messages.single().containsKey("postId"))
     }
 
     @Test fun windowTimeoutDoesNotBlockNextEventOrResumeOldRequest() {
         session.connect(port)
         select()
-        submit()
+        oaid()
         timeouts.first()()
         assertNull(results.single())
         assertEquals("oaid", messages.last()["operation"])
@@ -50,7 +45,7 @@ class AdSchedulerSessionTest {
     }
 
     @Test fun transientTransportFailureAndEmptyBusinessResultAreDifferent() {
-        submit()
+        oaid()
         assertTrue(messages.isEmpty())
         session.connect(port)
         replies.first()(null)
@@ -67,7 +62,7 @@ class AdSchedulerSessionTest {
 
     @Test fun queuedWindowExpiresEvenWhenHeadOfQueueKeepsRetrying() {
         session.connect(port)
-        submit()
+        oaid()
         select()
         val windowTimeout = timeouts.last()
         now = 10000L
@@ -87,57 +82,18 @@ class AdSchedulerSessionTest {
         assertEquals(listOf(null), results)
     }
 
-    @Test fun onlyCurrentPostIsReleasedAfterMatchingReplyOnce() {
+    @Test fun businessMessagesCarryOnlyOperationAndData() {
         session.connect(port)
-        submit()
-        val id = id()
-        assertFalse(session.submit(engine(), id, config))
-        assertFalse(session.submit(port, id + 1, config))
-        assertFalse(session.submit(port, id, mapOf("action" to "active")))
-        assertTrue(session.submit(port, id, config))
-        assertFalse(session.submit(port, id, config))
-        assertTrue(sent.isEmpty())
-        replies.first()(empty)
-        replies.first()(empty)
-        assertEquals(listOf(config), sent)
-        assertFalse(session.submit(port, id, config))
-        assertEquals(1, results.size)
-    }
-
-    @Test fun overduePostIsRefusedEvenBeforeTimeoutCallbackRuns() {
-        session.connect(port)
-        submit()
-        now = 10000L
-        assertFalse(session.submit(port, id(), config))
-        replies.first()(empty)
-        assertEquals(2, messages.size)
-        assertTrue(sent.isEmpty())
-    }
-
-    @Test fun timeoutAndDisconnectDiscardStagedPostsAndRevokeOldNumbers() {
-        session.connect(port)
-        submit()
-        val old = id()
-        assertTrue(session.submit(port, old, config))
-        timeouts.first()()
-        val next = id()
-        assertNotEquals(old, next)
-        assertFalse(session.submit(port, old, config))
-        assertTrue(session.submit(port, next, config))
-        session.disconnect(port)
-        session.connect(port)
-        assertFalse(session.submit(port, next, config))
-        replies[0](empty)
-        replies[1](empty)
-        assertTrue(sent.isEmpty())
-        assertTrue(session.submit(port, id(), config))
-        replies.last()(empty)
-        assertEquals(listOf(config), sent)
+        oaid()
+        assertEquals(setOf("operation", "data"), messages.single().keys)
+        replies.single()(empty)
+        select()
+        assertEquals(setOf("operation", "data"), messages.last().keys)
     }
 
     @Test fun sendsOnlyChangedSnapshotsAndCopiesInBothDirections() {
         session.connect(port)
-        submit()
+        oaid()
         select()
         assertEquals(1, messages.size)
         val original = byteArrayOf(7)
@@ -158,7 +114,7 @@ class AdSchedulerSessionTest {
 
     @Test fun failedAndLateRepliesCannotConfirmOrReplaceSnapshot() {
         session.connect(port)
-        submit()
+        oaid()
         replies.last()(mapOf("snapshot" to byteArrayOf(1)))
         select()
         val expired = replies.last()
@@ -171,29 +127,27 @@ class AdSchedulerSessionTest {
         assertArrayEquals(byteArrayOf(2), messages.last()["snapshot"] as ByteArray)
     }
 
-    @Test fun malformedSnapshotDoesNotPublishOrSendNetworkRequest() {
+    @Test fun malformedSnapshotIsNotPublishedAndEventKeepsWaiting() {
         session.connect(port)
-        submit()
-        assertTrue(session.submit(port, id(), config))
+        oaid()
         replies.last()(mapOf("snapshot" to byteArrayOf()))
         assertTrue(results.isEmpty())
+        assertEquals(1, messages.size)
         timeouts.last()()
+        assertEquals(2, messages.size)
         replies.last()(empty)
-        assertTrue(sent.isEmpty())
         assertEquals(listOf(empty), results)
     }
 
     @Test fun olderEngineCannotTakeBackOrDisconnectTheNewOne() {
         session.connect(port)
-        submit()
+        oaid()
         session.connect(port)
         assertEquals(1, messages.size)
         val next = engine()
         session.connect(next)
         session.disconnect(port)
         assertEquals(2, messages.size)
-        assertFalse(session.submit(port, id(), config))
-        assertTrue(session.submit(next, id(), config))
         replies.last()(empty)
         session.disconnect(next)
         select()
@@ -235,7 +189,7 @@ class AdSchedulerSessionTest {
 
     @Test fun waitForPriorReplyDoesNotExtendAnExposureDeadline() {
         session.connect(port)
-        submit()
+        oaid()
         val committed = mutableListOf<Long?>()
         session.send("delivery", { empty }, due = 0L) { _, time -> committed.add(time) }
         now = 9000L

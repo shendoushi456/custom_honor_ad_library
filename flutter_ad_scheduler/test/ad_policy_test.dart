@@ -7,19 +7,21 @@ const _strategy = {'key': 'common'};
 const _full = {'gm_id': '812', 'type': 'inter_full', 'key': 'home'};
 const _splash = {'gm_id': '913', 'type': 'splash', 'key': 'launch'};
 
-Map _config(
-    {Object? config = const {'hour_turn_time': 1},
-    Object? scenes,
-    Map? previous}) {
+Map _config({
+  Object? config = const {'hour_turn_time': 1},
+  Object? scenes,
+  Map? previous,
+}) {
   return parseAdPolicy({
-    'code': 0,
-    'body': jsonEncode({
-      'strategy': jsonEncode(_strategy),
-      'config': config,
-      if (scenes != null) 'ad_key': scenes,
-    }),
-    'previous': previous,
-  })['config'] as Map;
+        'code': 0,
+        'body': jsonEncode({
+          'strategy': jsonEncode(_strategy),
+          'config': config,
+          if (scenes != null) 'ad_key': scenes,
+        }),
+        'previous': previous,
+      })['config']
+      as Map;
 }
 
 Map _scene(List items) => {'scene_key': 'interval_ad', 'ad_list_beans': items};
@@ -27,19 +29,21 @@ Map _scene(List items) => {'scene_key': 'interval_ad', 'ad_list_beans': items};
 Map _select(Map config, int index, {String scene = 'interval_ad'}) =>
     selectAd({'config': config, 'scene': scene, 'index': index});
 
-Map _delivery(String state, String event,
-        {String format = 'full',
-        bool current = true,
-        bool foreground = true,
-        bool ownsExposure = true}) =>
-    decideDelivery({
-      'state': state,
-      'event': event,
-      'format': format,
-      'current': current,
-      'foreground': foreground,
-      'ownsExposure': ownsExposure,
-    });
+Map _delivery(
+  String state,
+  String event, {
+  String format = 'full',
+  bool current = true,
+  bool foreground = true,
+  bool ownsExposure = true,
+}) => decideDelivery({
+  'state': state,
+  'event': event,
+  'format': format,
+  'current': current,
+  'foreground': foreground,
+  'ownsExposure': ownsExposure,
+});
 
 const _event = {
   'format': 'full',
@@ -61,31 +65,33 @@ void main() {
       {},
       {'strategy': 'bad'},
       {
-        'strategy': {'key': 'other'}
+        'strategy': {'key': 'other'},
       },
     ]) {
       expect(parseAdPolicy({'code': 0, 'body': body}), isEmpty);
     }
     expect(
-        parseAdPolicy({
-          'code': 1,
-          'body': {'strategy': _strategy}
-        }),
-        isEmpty);
+      parseAdPolicy({
+        'code': 1,
+        'body': {'strategy': _strategy},
+      }),
+      isEmpty,
+    );
     expect(
-        parseAdPolicy({
-          'code': 0,
-          'body': {'strategy': _strategy}
-        }),
-        {
-          'config': {
-            'intervalMinutes': 1,
-            'closeSeconds': 5,
-            'counts': [],
-            'minutes': [],
-            'scenes': {}
-          },
-        });
+      parseAdPolicy({
+        'code': 0,
+        'body': {'strategy': _strategy},
+      }),
+      {
+        'config': {
+          'intervalMinutes': 1,
+          'closeSeconds': 5,
+          'counts': [],
+          'minutes': [],
+          'scenes': {},
+        },
+      },
+    );
   });
 
   test('嵌套 JSON 兼容数字字符串、增量列表与关闭时间旧约定', () {
@@ -97,7 +103,7 @@ void main() {
         'adAutoCloseTime': 30,
       }),
       scenes: jsonEncode([
-        _scene([_full])
+        _scene([_full]),
       ]),
     );
     expect(first['intervalMinutes'], 3);
@@ -107,12 +113,12 @@ void main() {
     final next = _config(
       previous: first,
       scenes: [
-        _scene([_full])
+        _scene([_full]),
       ],
       config: {
         'hour_turn_time': -1,
         'timerCount': [4],
-        'timerMinute': null
+        'timerMinute': null,
       },
     );
     expect(next['intervalMinutes'], 3);
@@ -121,59 +127,73 @@ void main() {
     expect(_select(next, 0)['slot'], '812');
     expect(first['counts'], [0, 2]);
     final empty = _config(
-        previous: next,
-        config: {'hour_turn_time': 0, 'timerMinute': '[]'},
-        scenes: '');
+      previous: next,
+      config: {'hour_turn_time': 0, 'timerMinute': '[]'},
+      scenes: '',
+    );
     expect(empty['minutes'], isEmpty);
     expect(empty['counts'], [4]);
     expect(empty['scenes'], isEmpty);
   });
 
   test('缺少有效间隔不更新任何字段，缺失 ad_key 仅更新间隔', () {
-    final previous = _config(config: {
-      'hour_turn_time': 2,
-      'timerCount': [1],
-      'timerMinute': [2],
-    }, scenes: [
-      _scene([_full])
-    ]);
+    final previous = _config(
+      config: {
+        'hour_turn_time': 2,
+        'timerCount': [1],
+        'timerMinute': [2],
+      },
+      scenes: [
+        _scene([_full]),
+      ],
+    );
     for (final bad in [
       null,
       {},
       'null',
       'oops',
       {
-        'timerCount': [3]
+        'timerCount': [3],
       },
       for (final raw in [null, 'bad', '0x20', false, [], {}])
         {
           'hour_turn_time': raw,
-          'timerMinute': [8]
+          'timerMinute': [8],
         },
     ]) {
       expect(
-          _config(previous: previous, config: bad, scenes: [
-            _scene([_splash])
-          ]),
-          previous);
+        _config(
+          previous: previous,
+          config: bad,
+          scenes: [
+            _scene([_splash]),
+          ],
+        ),
+        previous,
+      );
     }
     for (final hour in [4.8, '4.8']) {
-      final changed = _config(previous: previous, config: {
-        'hour_turn_time': hour,
-        'timerCount': [9],
-        'timerMinute': [9],
-      });
+      final changed = _config(
+        previous: previous,
+        config: {
+          'hour_turn_time': hour,
+          'timerCount': [9],
+          'timerMinute': [9],
+        },
+      );
       expect(changed, {...previous, 'intervalMinutes': 4});
     }
-    final cleared = parseAdPolicy({
-      'code': 0,
-      'previous': previous,
-      'body': {
-        'strategy': _strategy,
-        'config': {'hour_turn_time': 0},
-        'ad_key': null
-      }
-    })['config'] as Map;
+    final cleared =
+        parseAdPolicy({
+              'code': 0,
+              'previous': previous,
+              'body': {
+                'strategy': _strategy,
+                'config': {'hour_turn_time': 0},
+                'ad_key': null,
+              },
+            })['config']
+            as Map;
     expect(cleared['scenes'], isEmpty);
     expect(previous['scenes'], isNotEmpty);
   });
@@ -183,14 +203,14 @@ void main() {
       'not-a-list',
       [1, null, 3],
       [1.5],
-      {}
+      {},
     ]) {
-      final invalid = _config(config: {
-        'hour_turn_time': '3',
-        'timerCount': raw,
-      }, scenes: [
-        _scene([_splash])
-      ]);
+      final invalid = _config(
+        config: {'hour_turn_time': '3', 'timerCount': raw},
+        scenes: [
+          _scene([_splash]),
+        ],
+      );
       expect(invalid['intervalMinutes'], 3);
       expect(invalid['counts'], isEmpty);
       expect(_select(invalid, 0)['action'], 'finish');
@@ -198,24 +218,24 @@ void main() {
     for (final raw in [
       'null',
       [
-        jsonEncode(_scene([_full]))
+        jsonEncode(_scene([_full])),
       ],
       [
         {
           'scene_key': 'interval_ad',
-          'ad_list_beans': jsonEncode([_full])
-        }
+          'ad_list_beans': jsonEncode([_full]),
+        },
       ],
       [
-        _scene([jsonEncode(_full)])
+        _scene([jsonEncode(_full)]),
       ],
       [
-        _scene([null, _full])
+        _scene([null, _full]),
       ],
       [
         _scene([
-          {..._full, 'gm_id': true}
-        ])
+          {..._full, 'gm_id': true},
+        ]),
       ],
     ]) {
       final invalid = _config(scenes: raw);
@@ -224,14 +244,16 @@ void main() {
   });
 
   test('三种全屏、开屏保留 SDK 参数和旧全名，重复场景最后一项覆盖', () {
-    final config = _config(scenes: [
-      _scene([_splash]),
-      _scene([
-        for (final type in ['inter', 'full_video', 'inter_full'])
-          {..._full, 'type': type, 'allName': '不可信'},
-        _splash,
-      ]),
-    ]);
+    final config = _config(
+      scenes: [
+        _scene([_splash]),
+        _scene([
+          for (final type in ['inter', 'full_video', 'inter_full'])
+            {..._full, 'type': type, 'allName': '不可信'},
+          _splash,
+        ]),
+      ],
+    );
     for (var index = 0; index < 3; index++) {
       final type = ['inter', 'full_video', 'inter_full'][index];
       expect(_select(config, index), {
@@ -254,14 +276,16 @@ void main() {
   });
 
   test('无效条目保留原索引，仅越过非空列表末尾清理', () {
-    final config = _config(scenes: [
-      _scene([
-        {},
-        {..._full, 'gm_id': '  '},
-        {..._full, 'type': 'reward_video'},
-        {'gm_id': 123, 'type': 'inter'}
-      ]),
-    ]);
+    final config = _config(
+      scenes: [
+        _scene([
+          {},
+          {..._full, 'gm_id': '  '},
+          {..._full, 'type': 'reward_video'},
+          {'gm_id': 123, 'type': 'inter'},
+        ]),
+      ],
+    );
     for (final index in [-1, 0, 1, 2]) {
       expect(_select(config, index), {'action': 'finish'});
     }
@@ -286,9 +310,13 @@ void main() {
       'advance': false,
     });
     expect(
-        _delivery('loading', 'loaded', foreground: false)['action'], 'finish');
+      _delivery('loading', 'loaded', foreground: false)['action'],
+      'finish',
+    );
     expect(
-        _delivery('loading', 'loaded', format: 'splash')['fullLoaded'], false);
+      _delivery('loading', 'loaded', format: 'splash')['fullLoaded'],
+      false,
+    );
     for (final state in ['showing', 'shown', 'failed']) {
       expect(_delivery(state, 'loaded')['fullLoaded'], false);
       expect(_delivery(state, 'loaded')['action'], 'ignore');
@@ -314,11 +342,14 @@ void main() {
   });
 
   test('保留旧处理，开屏展示后暂停再收到渲染失败时不主动关闭容器', () {
-    final decision = _delivery('showing', 'failed',
-        format: 'splash',
-        current: false,
-        foreground: false,
-        ownsExposure: true);
+    final decision = _delivery(
+      'showing',
+      'failed',
+      format: 'splash',
+      current: false,
+      foreground: false,
+      ownsExposure: true,
+    );
     expect(decision['state'], 'failed');
     expect(decision['action'], 'ignore');
     expect(decision['advance'], false);
@@ -359,22 +390,28 @@ void main() {
       }),
     });
     expect(
-        _info(buildAdEvent({
+      _info(
+        buildAdEvent({
           ..._event,
-          'ecpm': {'value': '0.01'}
-        }))['ecpm'],
-        '1.0E-4');
+          'ecpm': {'value': '0.01'},
+        }),
+      )['ecpm'],
+      '1.0E-4',
+    );
     expect(
-        _info(buildAdEvent({
+      _info(
+        buildAdEvent({
           ..._event,
-          'ecpm': {'value': ''}
-        })),
-        {
-          'adNetworkPlatformName': 'sdkname',
-          'networkPlacementId': '01',
-          'ecpm': '0.0',
-          'biddingType': 0,
-        });
+          'ecpm': {'value': ''},
+        }),
+      ),
+      {
+        'adNetworkPlatformName': 'sdkname',
+        'networkPlacementId': '01',
+        'ecpm': '0.0',
+        'biddingType': 0,
+      },
+    );
   });
 
   test('无 manager 不上报，空收益区分全屏和开屏，异常收益不影响曝光推进', () {
@@ -388,11 +425,12 @@ void main() {
     });
     for (final bad in ['bad', 'NaN', 'Infinity']) {
       expect(
-          buildAdEvent({
-            ..._event,
-            'ecpm': {'value': bad}
-          }),
-          isEmpty);
+        buildAdEvent({
+          ..._event,
+          'ecpm': {'value': bad},
+        }),
+        isEmpty,
+      );
     }
     expect(_delivery('showing', 'exposed')['advance'], true);
   });
@@ -400,15 +438,18 @@ void main() {
   test('上报内层 JSON 与 Gson 默认 HTML 字符转义一致', () {
     final event = buildAdEvent({
       ..._event,
-      'ecpm': {'sdk': "<>&='"}
+      'ecpm': {'sdk': "<>&='"},
     });
     expect(event['info'], contains(r'\u003c\u003e\u0026\u003d\u0027'));
     expect(_info(event)['adNetworkPlatformName'], "<>&='");
   });
 
   test('壁纸事件沿用旧关闭上报字段', () {
-    final event =
-        buildAdEvent({..._event, 'format': 'wallpaper', 'event': '原事件'});
+    final event = buildAdEvent({
+      ..._event,
+      'format': 'wallpaper',
+      'event': '原事件',
+    });
     expect(event['page'], 'activity_app_wallpaper');
     expect(event['event'], 'ad_close');
     expect(_info(event), {

@@ -5,10 +5,8 @@ public final class CommonAPI {
     private CommonAPI() {}
 
     public static boolean switchLog = false;
-    public static String APP_RELEASE_APPID = BuildConfig.RELEASE_APPID;
-    public static String RELEASE_SSK = BuildConfig.RELEASE_SSK;
     public static String VERSION = "";
-    public static String HOST = BuildConfig.HOST;
+    // 下面两项在 SDK 初始化前由 Dart 的凭据配置按包名赋值，构建值仅作初始占位。
     public static String APPID = BuildConfig.APPID;
     public static String umID = BuildConfig.UM_ID;
 

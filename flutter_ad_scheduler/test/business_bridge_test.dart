@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_scheduler/flutter_ad_scheduler.dart';
+import 'package:flutter_ad_scheduler/src/ad_transport.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _first = {'scene': 'interval_ad', 'index': 0};
@@ -56,13 +57,29 @@ Map _response(int interval, {String slot = '01'}) => {
   }),
 };
 
+/// 不访问网络的传输实现：记录请求并按动作返回预设响应。
+class _FakeClient extends V2Client {
+  _FakeClient(MethodChannel channel, this.requests, this.responses)
+    : super(channel: channel);
+
+  final List<Map> requests;
+  final Map<String, V2Response?> responses;
+
+  @override
+  Future<V2Response?> request(String action, Map<String, Object?> body) async {
+    requests.add(body);
+    return responses[action];
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('jingyao/ad_schedule');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final requests = <Map>[];
-  var ticket = 3000000000;
+  final results = <Map>[];
+  var responses = <String, V2Response?>{};
 
   // 仅在模拟原生主机已提交上次应答时，才将候选快照带到下一条消息。
   Future<Map> send(
@@ -76,9 +93,6 @@ void main() {
       'data': data,
       if (snapshot != null) 'snapshot': snapshot,
       if (missed != null) 'missedMs': missed,
-      if (['oaid', 'idle', 'lifetime', 'wallpaper'].contains(operation) ||
-          (operation == 'delivery' && data['event'] == 'exposed'))
-        'postId': ++ticket,
     };
     late Map result;
     await messenger.handlePlatformMessage(
@@ -88,6 +102,9 @@ void main() {
     );
     return result;
   }
+
+  // 回报在回复返回后的后台发送，等待一轮事件循环让队列完成。
+  Future<void> settle() => Future<void>.delayed(Duration.zero);
 
   Future<Map> start({Map storage = _storage, int? missed}) async {
     final config = await send('configResponse', _response(2));
@@ -101,19 +118,23 @@ void main() {
 
   setUp(() async {
     requests.clear();
+    requests.clear();
+    results.clear();
+    responses = {};
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'postV2') {
-        expect(call.arguments['postId'], ticket);
-        requests.add(call.arguments['body'] as Map);
-        return true;
+      if (call.method == 'v2Result') {
+        results.add(Map<String, Object?>.from(call.arguments as Map));
+        return null;
       }
       expect(call.method, 'ready');
       return null;
     });
+    v2ClientFactory = (channel) => _FakeClient(channel, requests, responses);
     await bindAdScheduler();
   });
 
   tearDown(() {
+    v2ClientFactory = defaultV2Client;
     messenger.setMockMethodCallHandler(channel, null);
     channel.setMethodCallHandler(null);
   });
@@ -481,6 +502,44 @@ void main() {
       'lastReport': later + 1,
     }, snapshot: tick['snapshot']);
     expect(next['write'], {'total': 30000});
+  });
+
+  test('配置与存活结果经 v2Result 回报，失败不回调，广告上报不回报', () async {
+    responses = {
+      'config': const V2Response(0, '{"strategy":{"key":"common"}}'),
+      'active': const V2Response(500, null),
+    };
+    await send('oaid', {'hasOaid': true, 'first': false});
+    await send('wallpaper', {'event': '原事件', 'time': _now, 'uuid': '编号'});
+    await settle();
+    expect(results, [
+      {'action': 'config', 'code': 0, 'body': '{"strategy":{"key":"common"}}'},
+    ]);
+    results.clear();
+    responses = {'config': null, 'active': null};
+    await send('oaid', {'hasOaid': true, 'first': false});
+    await settle();
+    expect(results, isEmpty);
+    // 存活请求收到任意响应即回调，网络失败则保留累计不回调。
+    final running = await start();
+    Future<Map> tick() => send('lifetime', {
+      ..._storage,
+      'phase': 'tick',
+      'now': _now + 610000,
+      'lastReport': _now - 1,
+      'total': 100,
+    }, snapshot: running['snapshot']);
+    responses = {'active': const V2Response(500, null)};
+    await tick();
+    await settle();
+    expect(results, [
+      {'action': 'active'},
+    ]);
+    results.clear();
+    responses = {'active': null};
+    await tick();
+    await settle();
+    expect(results, isEmpty);
   });
 
   test('壁纸事件沿用原上报内容，不写调度快照', () async {

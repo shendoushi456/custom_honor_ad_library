@@ -11,6 +11,7 @@ import com.ep.custom_honor_library.ControllerUtils
 import com.ep.custom_honor_library.http.AdTransport
 import com.ep.custom_honor_library.utils.CommonSpUtils
 import com.ep.custom_honor_library.utils.DefContextUtils
+import com.ep.custom_honor_library.utils.PhoneStateUtils
 import com.qja.mm.AdHostActivity
 import com.tencent.mmkv.MMKV
 import java.util.UUID
@@ -41,6 +42,18 @@ object AdPlatform {
         ownsExposure: () -> Boolean,
         reply: (Map<*, *>?) -> Unit
     ) = port.callback(data, generation, ownsExposure, reply)
+
+    /** 供引擎插件读取设备参数。先等待一次标识回调，再在主线程返回参数。 */
+    @JvmStatic
+    fun device(from: String?, reply: (Map<String, Any?>) -> Unit) = AndroidDevice.device(from, reply)
+
+    /** SDK 接入参数由 Dart 按包名提供，取得后再执行初始化。 */
+    @JvmStatic
+    fun sdkIds(action: Runnable) = port.sdkIds { action.run() }
+
+    /** Dart 完成一次 V2 请求后交回结果，原生不再暂存、校验或发送请求。 */
+    @JvmStatic
+    fun received(action: String, code: Int, json: String?) = port.received(action, code, json)
 }
 
 private object AndroidDevice : AdDevice {
@@ -108,9 +121,22 @@ private object AndroidDevice : AdDevice {
         (fields["total"] as? Number)?.let { store.encode(TOTAL, it.toLong()) }
     }
 
-    override fun config(body: Map<*, *>, reply: (Int, String?) -> Unit) {
-        AdTransport.config(body) { reply(it.code, it.dataJson) }
+    /** 字段与原 V2 请求的公共参数一致，组包与加密由 Dart 完成。 */
+    override fun device(from: String?, reply: (Map<String, Any?>) -> Unit) {
+        // 沿用原上报的顺序：先等待一次标识回调。withOaid 已在主线程回调。
+        AdTransport.withOaid {
+            val fields = mutableMapOf<String, Any?>(
+                "version" to CommonAPI.VERSION,
+                "model" to Build.MODEL,
+                "vendor" to Build.MANUFACTURER,
+                "sdk" to Build.VERSION.SDK_INT,
+                "oaid" to CommonSpUtils.getSpOaidStr(),
+                "channel" to CommonSpUtils.getSpChannelNumStr(),
+                "androidid" to CommonSpUtils.getSpAndroidIdStr(),
+                "package" to DefContextUtils.instance.application.packageName
+            )
+            if (from != null) fields["from"] = PhoneStateUtils.getPhoneState(from)
+            reply(fields)
+        }
     }
-
-    override fun report(body: Map<*, *>, success: () -> Unit) = AdTransport.report(body, success)
 }

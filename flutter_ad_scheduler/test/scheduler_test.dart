@@ -48,10 +48,10 @@ class _Clock {
   }
 
   List<int> get listTimes => [
-        for (final action in actions)
-          if (action.endsWith(':turn_time_one:0'))
-            int.parse(action.split(':').first),
-      ];
+    for (final action in actions)
+      if (action.endsWith(':turn_time_one:0'))
+        int.parse(action.split(':').first),
+  ];
 }
 
 void main() {
@@ -230,31 +230,31 @@ void main() {
       {'minutes': [], 'counts': []},
       {
         'minutes': [1],
-        'counts': []
+        'counts': [],
       },
       {
         'minutes': [1, 2],
-        'counts': [1]
+        'counts': [1],
       },
       {
         'minutes': [0],
-        'counts': [2]
+        'counts': [2],
       },
       {
         'minutes': [-1],
-        'counts': [2]
+        'counts': [2],
       },
       {
         'minutes': [null],
-        'counts': [2]
+        'counts': [2],
       },
       {
         'minutes': [1],
-        'counts': [null]
+        'counts': [null],
       },
       {
         'minutes': '1',
-        'counts': [2]
+        'counts': [2],
       },
     ]) {
       final clock = _Clock();

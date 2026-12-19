@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'src/ad_api.dart';
+import 'src/info_switch_utils.dart';
 import 'src/ad_session.dart';
 
 export 'src/scheduler.dart' show resumeSchedule;
@@ -11,6 +12,10 @@ const _channel = MethodChannel('jingyao/ad_schedule');
 Future<void> bindAdScheduler() async {
   var session = const AdSession();
   _channel.setMethodCallHandler((call) async {
+    if (call.method == 'credentials') {
+      final args = call.arguments as Map?;
+      return sdkCredentials(args?['package'] as String? ?? '');
+    }
     if (call.method != 'business') throw MissingPluginException(call.method);
     final message = call.arguments as Map;
     if (message.containsKey('snapshot')) {

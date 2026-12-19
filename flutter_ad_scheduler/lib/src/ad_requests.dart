@@ -29,11 +29,11 @@ Map<String, Object?> planLifetime(Map<Object?, Object?> data) {
   }
 
   Map<String, Object?> request(int duration) => {
-        'action': 'active',
-        'time': duration.toString(),
-        'uuid': uuid,
-        'os_sdk_version': 'android_$sdk',
-      };
+    'action': 'active',
+    'time': duration.toString(),
+    'uuid': uuid,
+    'os_sdk_version': 'android_$sdk',
+  };
 
   // 进程启动先尝试补报上次累计，无需等满十分钟。
   if (phase == 'start') {

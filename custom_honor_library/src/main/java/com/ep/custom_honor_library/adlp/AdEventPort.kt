@@ -1,8 +1,12 @@
 package com.ep.custom_honor_library.adlp
 
+import com.ep.custom_honor_library.CommonAPI
 import java.util.UUID
 
-/** 能力限定为原 Android 宿主已有的操作。网络、计时和 SDK 都以事件回到同一个通道。 */
+/**
+ * 能力限定为原 Android 宿主已有的操作。V2 请求由 Dart 组包、加密并发送，原生只提供
+ * 设备参数，并把 Dart 送回的结果转为事件。计时和 SDK 都以事件回到同一个通道。
+ */
 internal interface AdDevice {
     fun uptime(): Long
     fun wallTime(): Long
@@ -14,8 +18,7 @@ internal interface AdDevice {
     fun configured()
     fun read(): Map<String, Any?>
     fun write(fields: Map<*, *>)
-    fun config(body: Map<*, *>, reply: (Int, String?) -> Unit)
-    fun report(body: Map<*, *>, success: () -> Unit)
+    fun device(from: String?, reply: (Map<String, Any?>) -> Unit)
 }
 
 /** 约束每种原生事件可执行的指令。时长、阶段、广告位及回调状态均来自 Dart。 */
@@ -26,26 +29,61 @@ internal class AdEventPort(private val device: AdDevice) {
     var windowsEnabled = false
         private set
 
-    private val config = V2Post("config") { body ->
-        device.config(body) { code, json ->
-            session.send("configResponse", { mapOf("code" to code, "body" to json) }) { result, _ ->
+    private var waitingSdk: (() -> Unit)? = null
+
+    init {
+        session.onConnected = { requestSdkIds() }
+    }
+
+    fun initialize() = event("initialize")
+
+    /** 设备参数不经过调度队列。等一次标识回调后再返回，回调在主线程。 */
+    fun device(from: String?, reply: (Map<String, Any?>) -> Unit) = device.device(from, reply)
+
+    /**
+     * SDK 接入参数按包名由 Dart 提供。没有已就绪的引擎时等待，Dart 未给出有效结果时
+     * 保留到下一次连接再问，拿到结果后才执行调用方给定的初始化。
+     */
+    fun sdkIds(action: () -> Unit) {
+        if (waitingSdk != null) return
+        waitingSdk = action
+        requestSdkIds()
+    }
+
+    private fun requestSdkIds() {
+        val action = waitingSdk ?: return
+        if (!session.connected) return
+        session.query("credentials") { ids ->
+            if (waitingSdk !== action) return@query
+            val gmAppid = ids?.get("gmAppid") as? String
+            val umId = ids?.get("umId") as? String
+            if (gmAppid.isNullOrBlank() || umId.isNullOrBlank()) return@query
+            waitingSdk = null
+            CommonAPI.APPID = gmAppid
+            CommonAPI.umID = umId
+            action()
+        }
+    }
+
+    /**
+     * Dart 完成一次 V2 请求后交回结果。原生不校验也不暂存请求体，
+     * 只把结果转成对应事件，由 Dart 决定后续动作。
+     */
+    fun received(action: String, code: Int, json: String?) {
+        when (action) {
+            "config" -> session.send("configResponse", { mapOf("code" to code, "body" to json) }) { result, _ ->
                 if (result?.get("configured") == true && result["snapshot"] is ByteArray) {
                     device.configured()
                     if (result["idle"] == true) device.idle { event("idle") }
                 }
             }
+            "active" -> event("lifetime", mapOf("phase" to "success"))
         }
     }
-    private val report = V2Post("ad") { device.report(it) {} }
-    private val active = V2Post("active") { body ->
-        device.report(body) { event("lifetime", mapOf("phase" to "success")) }
-    }
-
-    fun initialize() = event("initialize")
 
     fun wallpaper(name: String, time: Long) {
         val data = mapOf("event" to name, "time" to time, "uuid" to UUID.randomUUID().toString())
-        session.send("wallpaper", { data }, post = report) { _, _ -> }
+        session.send("wallpaper", { data }) { _, _ -> }
     }
 
     fun select(scene: String, index: Int, reply: (Map<*, *>?) -> Unit) {
@@ -72,7 +110,7 @@ internal class AdEventPort(private val device: AdDevice) {
                 "uuid" to uuid,
                 "ownsExposure" to (data["ownsExposure"] == true && current() && ownsExposure())
             )
-        }, windowBound = !exposed, due = origin, post = if (exposed) report else null) { result, recovery ->
+        }, windowBound = !exposed, due = origin) { result, recovery ->
             if (exposed && recovery == null && result?.get("action") == "expose" && origin != null &&
                 data["ownsExposure"] == true && current() && ownsExposure()) {
                 timers("delivery", result["jobs"], origin, null, generation)
@@ -92,16 +130,11 @@ internal class AdEventPort(private val device: AdDevice) {
         val timed = operation == "schedule" || operation == "idle"
         val storage = operation == "lifetime" || operation == "idle"
         val timestamp = if (storage) device.wallTime() else null
-        val post = when {
-            operation == "oaid" -> config
-            storage && fields["phase"] != "success" -> active
-            else -> null
-        }
         val input = fields.entries.associate { it.key as String to it.value }
         session.send(operation, {
             // 到达时间保持不变，存储在前一条回复提交后再读。
             if (storage) input + device.read() + ("now" to timestamp) else input
-        }, windowBound = owner != null, due = if (timed) origin else null, post = post) { result, recovery ->
+        }, windowBound = owner != null, due = if (timed) origin else null) { result, recovery ->
             if (result == null) return@send
             if (operation == "initialize" || operation == "configRetry") {
                 val first = result["oaid"] as? Boolean ?: return@send

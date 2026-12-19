@@ -68,9 +68,7 @@ Map<String, Object?> _scenes(Object? raw) {
     // Gson 只在 ad_key 这一层接受 JSON 字符串，不能将异常的字符串条目提升成可投放广告。
     if (items is! List || items.any((item) => item is! Map)) return {};
     // 不过滤无效广告，索引仍与下发顺序一致。同名场景由最后一条覆盖。
-    scenes[name] = [
-      for (final item in items) _sceneItem(name, item),
-    ];
+    scenes[name] = [for (final item in items) _sceneItem(name, item)];
   }
   return scenes;
 }
@@ -143,7 +141,11 @@ Map<String, Object?> selectAd(Map data) {
     'format': full ? 'full' : 'splash',
     'slot': slot,
     'page': page,
-    if (full) ...{'muted': false, 'volume': 0.6, 'bidNotify': true} else
+    if (full) ...{
+      'muted': false,
+      'volume': 0.6,
+      'bidNotify': true,
+    } else
       'timeoutMs': 3500,
   };
 }
@@ -155,26 +157,30 @@ Map<String, Object?> decideDelivery(Map data) {
   final format = data['format'];
   final current = data['current'] == true;
   final foreground = data['foreground'] == true;
-  Map<String, Object?> result(String next, String action,
-          {bool fullLoaded = false, bool advance = false}) =>
-      {
-        'state': next,
-        'action': action,
-        'fullLoaded': fullLoaded,
-        'advance': advance,
-      };
+  Map<String, Object?> result(
+    String next,
+    String action, {
+    bool fullLoaded = false,
+    bool advance = false,
+  }) => {
+    'state': next,
+    'action': action,
+    'fullLoaded': fullLoaded,
+    'advance': advance,
+  };
 
   if (state != 'loading' && state != 'showing') {
     return result(state == 'shown' ? 'shown' : 'failed', 'ignore');
   }
   if (event == 'failed') {
     return result(
-        'failed',
-        !current
-            ? 'ignore'
-            : foreground
-                ? 'clear'
-                : 'finish');
+      'failed',
+      !current
+          ? 'ignore'
+          : foreground
+          ? 'clear'
+          : 'finish',
+    );
   }
   if (state == 'loading' && event == 'loaded') {
     final supported = format == 'full' || format == 'splash';
@@ -184,8 +190,8 @@ Map<String, Object?> decideDelivery(Map data) {
       show
           ? 'show'
           : current
-              ? 'finish'
-              : 'ignore',
+          ? 'finish'
+          : 'ignore',
       fullLoaded: format == 'full',
     );
   }

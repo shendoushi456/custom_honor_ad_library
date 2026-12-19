@@ -5,13 +5,14 @@ import java.lang.ref.WeakReference
 /** 调度引擎的唯一通道。回复只对发出该消息的会话和尝试有效。 */
 fun interface AdPlanner {
     fun plan(message: Map<String, Any>, reply: (Map<*, *>?) -> Unit)
-}
 
-internal class V2Post(val action: String, val send: (Map<*, *>) -> Unit)
+    /** 查询不经调度队列的即时信息。测试用的 lambda 会把它当作普通消息处理。 */
+    fun query(name: String, reply: (Map<*, *>?) -> Unit) = plan(mapOf("query" to name), reply)
+}
 
 /**
  * 主线程按到达顺序交接事件。每次只允许一个尚未提交的计算，确保下一次读取的是
- * 前一份已提交的 Dart 快照。SDK 加载、网络和计时都不占用通道等待。
+ * 前一份已提交的 Dart 快照。SDK 加载和计时都不占用通道等待。
  */
 class AdSchedulerSession internal constructor(
     private val now: () -> Long,
@@ -26,14 +27,11 @@ class AdSchedulerSession internal constructor(
         val data: () -> Map<String, Any?>,
         val deadline: Long?,
         val due: Long?,
-        val post: V2Post?,
         val reply: (Map<*, *>?, Long?) -> Unit,
         var recovering: Boolean
     )
 
-    private class Attempt(val id: Long, val deadline: Long, val recoveryTime: Long?) {
-        var body: Map<*, *>? = null
-    }
+    private class Attempt(val id: Long, val deadline: Long, val recoveryTime: Long?)
 
     private val queue = ArrayDeque<Event>()
     private var port: AdPlanner? = null
@@ -64,6 +62,17 @@ class AdSchedulerSession internal constructor(
         // 先作废所有旧编号，再通知容器收尾。回调可能同步提交其他事件。
         cancelled.forEach { it.reply(null, null) }
         pump()
+        // 引擎就绪后才能向 Dart 查询 SDK 接入参数。
+        if (next != null) onConnected?.invoke()
+    }
+
+    /** 每次有引擎接入后通知，用于处理需要 Dart 回答的即时查询。 */
+    internal var onConnected: (() -> Unit)? = null
+
+    internal val connected get() = port != null
+
+    internal fun query(name: String, reply: (Map<*, *>?) -> Unit) {
+        port?.query(name, reply) ?: reply(null)
     }
 
     internal fun send(
@@ -71,12 +80,11 @@ class AdSchedulerSession internal constructor(
         data: () -> Map<String, Any?>,
         windowBound: Boolean = false,
         due: Long? = null,
-        post: V2Post? = null,
         reply: (Map<*, *>?, Long?) -> Unit
     ) {
         if (windowBound && port == null) return reply(null, null)
         val deadline = if (windowBound) now() + TIMEOUT_MS else null
-        val event = Event(operation, data, deadline, due, post, reply, port == null)
+        val event = Event(operation, data, deadline, due, reply, port == null)
         queue.addLast(event)
         // 从原生事件到达时算起，前一条进程消息失联也不能让后面的窗口无限等待。
         if (deadline != null) {
@@ -85,16 +93,6 @@ class AdSchedulerSession internal constructor(
             at(deadline) { pending.get()?.let(::cancelWindow) }
         }
         pump()
-    }
-
-    /** 只接受当前事件的一笔匹配请求。收到同一次正常回复后才真正发送。 */
-    fun submit(planner: AdPlanner, id: Long, body: Map<*, *>): Boolean {
-        val attempt = active ?: return false
-        val post = queue.firstOrNull()?.post ?: return false
-        if (port !== planner || id != attempt.id || now() >= attempt.deadline || attempt.body != null ||
-            body["action"] != post.action) return false
-        attempt.body = body
-        return true
     }
 
     private fun pump() {
@@ -117,7 +115,6 @@ class AdSchedulerSession internal constructor(
                 val message = mutableMapOf<String, Any>(
                     "operation" to event.operation, "data" to event.data()
                 )
-                if (event.post != null) message["postId"] = attempt.id
                 if (recovery != null) message["missedMs"] = (recovery - checkNotNull(event.due)).coerceAtLeast(0L)
                 if (snapshot !== confirmed) snapshot?.let { message["snapshot"] = it.copyOf() }
                 active = attempt
@@ -169,7 +166,6 @@ class AdSchedulerSession internal constructor(
         pumping = true
         try {
             event.reply(answer, attempt.recoveryTime)
-            attempt.body?.let { event.post?.send?.invoke(it) }
         } finally {
             pumping = nested
             pump()

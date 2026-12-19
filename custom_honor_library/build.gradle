@@ -30,9 +30,6 @@ android {
         consumerProguardFiles "consumer-rules.pro"
 
 
-        buildConfigField "String","HOST","\"https://api.nunpingli.cn/\""
-        buildConfigField "String","RELEASE_APPID",  "\"1111111\""
-        buildConfigField "String","RELEASE_SSK",  "\"222222\""
         buildConfigField "String","APPID",  "\"3333\""
         buildConfigField "String","UM_ID",  "\"44444\""
     }

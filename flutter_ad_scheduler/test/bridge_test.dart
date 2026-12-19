@@ -225,4 +225,38 @@ void main() {
       event = job['event'] as Map;
     }
   });
+
+  test('原生查询 SDK 接入参数时按包名返回，缺少包名使用默认值', () async {
+    const channel = MethodChannel('jingyao/ad_schedule');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      channel.setMethodCallHandler(null);
+    });
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'ready');
+      return null;
+    });
+    await bindAdScheduler();
+    Future<Map> ask(Map<Object?, Object?> args) async {
+      late Map result;
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall('credentials', args)),
+        (data) => result = channel.codec.decodeEnvelope(data!) as Map,
+      );
+      return result;
+    }
+
+    expect(await ask({'package': 'com.syxcs.zhiyinzhaoxiangji'}), {
+      'gmAppid': '5944601',
+      'umId': '6b17736aa0e89126de860301',
+    });
+    expect(await ask(const {}), {'gmAppid': '3333', 'umId': '44444'});
+    expect(
+      (await ask({'package': 'com.example.other'})).keys,
+      containsAll(['gmAppid', 'umId']),
+    );
+  });
 }

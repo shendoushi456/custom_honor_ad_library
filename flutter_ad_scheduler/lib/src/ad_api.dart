@@ -1,19 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'ad_policy.dart';
 import 'ad_requests.dart';
 import 'ad_session.dart';
+import 'ad_transport.dart';
 import 'scheduler.dart';
 
 typedef _Reply = Map<String, Object?>;
 
 /// 每条已提交消息只产生一次应答。主机只执行本次允许的窗口、SDK、存储和传输操作。
 class AdApi {
-  const AdApi(this._channel);
+  const AdApi(this._channel, {V2Client Function(MethodChannel)? transport})
+    : _transport = transport;
 
   final MethodChannel _channel;
+  final V2Client Function(MethodChannel)? _transport;
 
   Future<_Reply> handle(Map message, AdSession session) async {
+    final pending = <({String action, Map<String, Object?> body})>[];
+    try {
+      return await _dispatch(message, session, pending);
+    } on Object {
+      // 任一消息处理失败都丢弃本次已排队的请求。
+      pending.clear();
+      rethrow;
+    } finally {
+      if (pending.isNotEmpty) _flush(pending);
+    }
+  }
+
+  Future<_Reply> _dispatch(
+    Map message,
+    AdSession session,
+    List<({String action, Map<String, Object?> body})> pending,
+  ) async {
     final data = message['data'] as Map;
     final missed = message['missedMs'] as int?;
     switch (message['operation']) {
@@ -24,7 +46,7 @@ class AdApi {
       case 'oaid':
         final plan = planConfigRequest(data);
         if (plan['request'] case final Map request) {
-          await _post(message, request);
+          _post(pending, request);
         }
         return {
           if (plan['retryMs'] case final int delay)
@@ -34,7 +56,7 @@ class AdApi {
         return session.configure(data);
       case 'idle':
         if (session.policy == null || session.started) return {};
-        final lifetime = await _lifetime(message, session, data, 'start');
+        final lifetime = await _lifetime(pending, session, data, 'start');
         if (lifetime.isEmpty) return {};
         final first = _schedule(session, {'kind': 'start'}, missed);
         return {
@@ -46,7 +68,7 @@ class AdApi {
         };
       case 'lifetime':
         if (!session.started || data['phase'] == 'start') return {};
-        return _lifetime(message, session, data, data['phase']);
+        return _lifetime(pending, session, data, data['phase']);
       case 'schedule':
         // 启动仅来自首次 idle，连播只由实际曝光推进。
         if (!session.started ||
@@ -59,10 +81,10 @@ class AdApi {
         if (!session.started || missed != null) return {'action': 'finish'};
         return _select(session, data);
       case 'delivery':
-        return _delivery(message, session, data, missed != null);
+        return _delivery(pending, session, data, missed != null);
       case 'wallpaper':
         final body = buildAdEvent({...data, 'format': 'wallpaper'});
-        if (body.isNotEmpty) await _post(message, body);
+        if (body.isNotEmpty) _post(pending, body);
         return {};
       default:
         throw MissingPluginException('未知广告业务操作');
@@ -88,7 +110,7 @@ class AdApi {
   }
 
   Future<_Reply> _lifetime(
-    Map message,
+    List<({String action, Map<String, Object?> body})> pending,
     AdSession session,
     Map data,
     Object? phase,
@@ -98,7 +120,7 @@ class AdApi {
       'phase': phase,
       'lastTime': session.lastTime,
     });
-    if (plan['request'] case final Map request) await _post(message, request);
+    if (plan['request'] case final Map request) _post(pending, request);
     final write = {
       for (final key in ['total', 'lastReport', 'uuid'])
         if (plan.containsKey(key)) key: plan[key],
@@ -130,7 +152,7 @@ class AdApi {
   }
 
   Future<_Reply> _delivery(
-    Map message,
+    List<({String action, Map<String, Object?> body})> pending,
     AdSession session,
     Map data,
     bool recovering,
@@ -161,7 +183,7 @@ class AdApi {
         'format': request.format,
         'page': request.page,
       });
-      if (body.isNotEmpty) await _post(message, body);
+      if (body.isNotEmpty) _post(pending, body);
       if (plan['advance'] == true && data['exposedAt'] is int) {
         result.addAll(
           _schedule(session, {
@@ -175,14 +197,45 @@ class AdApi {
     return result;
   }
 
-  /// 传输适配器只暂存已授权请求，原生校验本次完整回复后才真正提交。
-  Future<void> _post(Map message, Map body) async {
-    final id = message['postId'];
-    if (id is! int) throw StateError('缺少业务请求编号');
-    final accepted = await _channel.invokeMethod<bool>('postV2', {
-      'postId': id,
-      'body': body,
-    });
-    if (accepted != true) throw StateError('业务请求已失效');
+  /// 只暂存已授权请求。回复成功返回后才真正发送，回复抛异常时丢弃。
+  void _post(
+    List<({String action, Map<String, Object?> body})> pending,
+    Map body,
+  ) {
+    pending.add((
+      action: body['action'] as String,
+      body: Map<String, Object?>.from(body),
+    ));
+  }
+
+  /// 回复成功后依次发送队列中的请求，并把结果回报给原生。
+  void _flush(List<({String action, Map<String, Object?> body})> pending) {
+    final client = (_transport ?? v2ClientFactory)(_channel);
+    final requests = List.of(pending);
+    pending.clear();
+    unawaited(() async {
+      for (final item in requests) {
+        final response = await client.request(item.action, item.body);
+        try {
+          if (item.action == 'config') {
+            if (response == null) continue;
+            await _channel.invokeMethod<void>('v2Result', {
+              'action': 'config',
+              'code': response.code,
+              'body': response.body,
+            });
+          } else if (item.action == 'active') {
+            if (response == null) continue;
+            await _channel.invokeMethod<void>('v2Result', {
+              'action': 'active',
+            });
+          }
+        } on PlatformException {
+          // 引擎已分离或原生拒绝该结果，继续处理后续请求。
+        } on MissingPluginException {
+          // 同上。
+        }
+      }
+    }());
   }
 }

@@ -1,28 +1,33 @@
 package com.ep.custom_honor_library.adlp
 
+import com.ep.custom_honor_library.CommonAPI
 import org.junit.Assert.*
 import org.junit.Test
 
-/** 使用真实事件通道、虚拟系统时钟和内存存储。只模拟 Dart 的单次回包及设备操作。 */
+/** 使用真实事件通道、虚拟系统时钟和内存存储。只模拟 Dart 的单次回包、V2 结果及设备操作。 */
 class AdEventPortTest {
     private class Device : AdDevice {
         var now = 0L
         var window: Long? = 9L
         val at = mutableListOf<Pair<Long, () -> Unit>>()
         val tickets = mutableListOf<Long?>()
-        val sent = mutableListOf<Map<*, *>>()
         val store = mutableMapOf<String, Any?>("total" to 0L, "lastReport" to 0L, "sdk" to 33)
         var approved = false
         var attempts = 0
+        var idles = 0
         lateinit var idle: () -> Unit
-        lateinit var response: (Int, String?) -> Unit
-        lateinit var success: () -> Unit
+        /** 设备参数查询的 from 参数；标识回调由测试手动触发。 */
+        val requested = mutableListOf<String?>()
+        lateinit var identified: () -> Unit
         override fun uptime() = now
         override fun wallTime() = now + 1700000000000L
         override fun at(time: Long, action: () -> Unit) {
             at.add(time to action)
         }
-        override fun idle(action: () -> Unit) { idle = action }
+        override fun idle(action: () -> Unit) {
+            idles++
+            idle = action
+        }
         override fun ticket() = window
         override fun window(ticket: Long?, commands: Map<*, *>) { tickets.add(ticket) }
         override fun oaid(callback: (Boolean) -> Unit) {
@@ -34,13 +39,9 @@ class AdEventPortTest {
         override fun write(fields: Map<*, *>) {
             for ((key, value) in fields) store[key as String] = value
         }
-        override fun config(body: Map<*, *>, reply: (Int, String?) -> Unit) {
-            sent.add(body)
-            response = reply
-        }
-        override fun report(body: Map<*, *>, success: () -> Unit) {
-            sent.add(body)
-            this.success = success
+        override fun device(from: String?, reply: (Map<String, Any?>) -> Unit) {
+            requested.add(from)
+            identified = { reply(mapOf("from" to from, "oaid" to true)) }
         }
         fun until(time: Long) {
             while (true) {
@@ -64,7 +65,7 @@ class AdEventPortTest {
     private val data get() = last["data"] as Map<*, *>
     private val empty = emptyMap<String, Any>()
     private fun answer(result: Map<*, *> = empty) = replies.last()(result)
-    private fun post(action: String) = session.submit(engine, last["postId"] as Long, mapOf("action" to action))
+    private fun count(operation: String) = messages.count { it["operation"] == operation }
     private fun job(delay: Long, target: String = "schedule", data: Map<*, *> = mapOf("kind" to "interval")) =
         mapOf("delayMs" to delay, "target" to target, "event" to data)
 
@@ -74,11 +75,11 @@ class AdEventPortTest {
         assertEquals("initialize", last["operation"])
         answer(mapOf("oaid" to true))
         assertEquals(mapOf("first" to true, "hasOaid" to false), data)
-        assertTrue(post("config"))
-        assertTrue(device.sent.isEmpty())
+        assertTrue(device.requested.isEmpty())
         answer(oaid)
-        assertEquals(1, device.sent.size)
-        device.response(0, "配置")
+        // Dart 完成 V2 配置请求后送回结果，原生只转成事件。
+        assertTrue(device.requested.isEmpty())
+        port.received("config", 0, "配置")
         assertEquals("configResponse", last["operation"])
         assertEquals(mapOf("code" to 0, "body" to "配置"), data)
         answer(mapOf("configured" to true, "snapshot" to byteArrayOf(1), "idle" to true))
@@ -116,7 +117,8 @@ class AdEventPortTest {
         assertFalse(port.windowsEnabled)
         assertEquals(0, device.attempts)
         assertEquals(1, messages.size)
-        assertTrue(device.sent.isEmpty())
+        assertTrue(device.requested.isEmpty())
+        assertTrue(messages.none { it["operation"] == "configResponse" })
     }
 
     @Test fun configurationRetryIsOnlyTheOneRequestedByDart() {
@@ -130,7 +132,9 @@ class AdEventPortTest {
         answer()
         device.until(38000L)
         assertEquals(2, device.attempts)
-        assertEquals(1, device.sent.size)
+        // 未收到 Dart 的新结果时，原生不会自行产生第二次配置结果。
+        assertEquals(1, count("configResponse"))
+        assertTrue(device.requested.isEmpty())
     }
 
     @Test fun zeroDelayInheritsTheOriginalWindowAndPositiveDelayCapturesAtDeadline() {
@@ -254,70 +258,169 @@ class AdEventPortTest {
         exposure(0L)
         val old = replies.last()
         val uuid = data["uuid"]
-        assertTrue(post("ad"))
         session.disconnect(engine)
         session.connect(engine)
         assertEquals(false, data["ownsExposure"])
         assertEquals(uuid, data["uuid"])
         old(next)
-        assertTrue(post("ad"))
         answer(next)
         device.until(6000L)
-        assertEquals(listOf("config", "ad"), device.sent.map { it["action"] })
+        // 曝光在重连后重新交给 Dart，原生不再附带统计请求。
+        assertEquals(2, count("delivery"))
         assertEquals("delivery", last["operation"])
     }
 
     @Test fun timeoutDuringExposureReportsOnlyOnceAndSuppressesLateAdvance() {
         start()
         exposure(0L)
-        assertTrue(post("ad"))
         device.until(10000L)
         assertEquals(10000L, last["missedMs"])
-        assertTrue(post("ad"))
         answer(next)
         device.until(16000L)
         assertEquals("delivery", last["operation"])
-        assertEquals(listOf("config", "ad"), device.sent.map { it["action"] })
+        assertEquals(2, count("delivery"))
     }
 
     @Test fun losingOwnershipWhileAwaitingReplyKeepsOnlyRevenue() {
         start()
         var owns = true
         exposure(0L) { owns }
-        assertTrue(post("ad"))
         owns = false
         answer(next)
         device.until(6000L)
         assertEquals("delivery", last["operation"])
-        assertEquals(2, device.sent.size)
+        assertEquals(1, count("delivery"))
+        assertEquals(0, count("schedule"))
     }
 
-    @Test fun storageWritesAndTransportConfirmationOnlyComeFromDart() {
+    @Test fun storageWritesAndActiveConfirmationOnlyComeFromDart() {
         start(job(5000L, "lifetime", mapOf("phase" to "first")))
         device.until(5000L)
         assertEquals("first", data["phase"])
         assertEquals(device.wallTime(), data["now"])
-        assertFalse(post("config"))
-        assertTrue(post("active"))
+        assertTrue(device.requested.isEmpty())
         answer(mapOf("write" to mapOf("total" to 19L)))
         assertEquals(19L, device.store["total"])
-        device.success()
+        port.received("active", 0, null)
         assertEquals("success", data["phase"])
         assertEquals(19L, data["total"])
-        assertFalse(last.containsKey("postId"))
         answer(mapOf("write" to mapOf("total" to 0L)))
         assertEquals(0L, device.store["total"])
-        assertEquals(listOf("config", "active"), device.sent.map { it["action"] })
+        assertEquals(1, count("configResponse"))
+        assertEquals(listOf("first", "success"), messages.filter { it["operation"] == "lifetime" }
+            .map { (it["data"] as Map<*, *>)["phase"] })
+        assertTrue(device.requested.isEmpty())
     }
 
     @Test fun disallowedCommandsCannotOpenAWindowOrTriggerAnotherService() {
         start(job(1L, "configRetry"), job(-1), job(2L, "unknown"))
         port.wallpaper("事件", device.wallTime())
-        assertFalse(post("active"))
         answer(mapOf("clearBefore" to true, "jobs" to listOf(job(1L))))
         device.until(11000L)
         assertEquals(1, device.tickets.size)
         assertEquals(1, device.attempts)
         assertEquals("wallpaper", last["operation"])
     }
+
+    @Test fun configResultFromDartBecomesOneConfigResponseAndOnlyDartDecidesWhatFollows() {
+        session.connect(engine)
+        port.received("config", 7, "{\"a\":1}")
+        assertEquals("configResponse", last["operation"])
+        assertEquals(mapOf("code" to 7, "body" to "{\"a\":1}"), data)
+        assertFalse(device.approved)
+        answer(mapOf("configured" to false, "idle" to true, "snapshot" to byteArrayOf(1)))
+        assertFalse(device.approved)
+        assertEquals(0, device.idles)
+        port.received("config", 0, null)
+        assertEquals(mapOf("code" to 0, "body" to null), data)
+        answer(mapOf("configured" to true, "idle" to true))
+        // 没有快照时同样不生效。
+        assertFalse(device.approved)
+        assertEquals(0, device.idles)
+        port.received("config", 0, "")
+        answer(mapOf("configured" to true, "snapshot" to byteArrayOf(1), "idle" to true))
+        assertTrue(device.approved)
+        assertEquals(1, device.idles)
+        device.idle()
+        assertEquals("idle", last["operation"])
+        assertTrue(device.requested.isEmpty())
+    }
+
+    @Test fun activeResultFromDartOnlyRaisesTheLifetimeSuccessPhase() {
+        session.connect(engine)
+        port.received("active", 0, null)
+        assertEquals("lifetime", last["operation"])
+        assertEquals("success", data["phase"])
+        assertEquals(device.wallTime(), data["now"])
+        assertTrue(device.requested.isEmpty())
+        answer()
+        // 请求体内容不再回传，原生只识别 action。
+        port.received("active", 0, "忽略")
+        assertEquals("lifetime", last["operation"])
+        assertEquals(2, count("lifetime"))
+        assertEquals("success", data["phase"])
+        assertFalse(data.containsKey("body"))
+    }
+
+    @Test fun unknownResultActionsAreIgnored() {
+        session.connect(engine)
+        port.received("unknown", 0, "{}")
+        port.received("", 0, "{}")
+        port.received("ad", 0, "{}")
+        assertTrue(messages.isEmpty())
+        assertTrue(device.requested.isEmpty())
+        assertFalse(device.approved)
+        assertEquals(0, device.idles)
+    }
+
+    @Test fun deviceParametersAreOnlyReturnedAfterTheIdentifierCallbackWithoutUsingTheChannel() {
+        var reply: Map<String, Any?>? = null
+        port.device("from_delay") { reply = it }
+        assertNull(reply)
+        assertEquals(listOf("from_delay"), device.requested)
+        device.identified()
+        assertEquals(mapOf("from" to "from_delay", "oaid" to true), reply)
+        port.device(null) { reply = it }
+        assertEquals(listOf("from_delay", null), device.requested)
+        device.identified()
+        assertEquals(mapOf("from" to null, "oaid" to true), reply)
+        assertTrue(messages.isEmpty())
+    }
+
+    @Test fun sdkIdsWaitForTheEngineAndOnlyValidDartAnswersStartInitialization() {
+        val gm = CommonAPI.APPID
+        val um = CommonAPI.umID
+        var started = 0
+        try {
+            // 没有已就绪的引擎时不向 Dart 发消息，也不初始化。
+            port.sdkIds { started++ }
+            assertTrue(messages.isEmpty())
+            assertEquals(0, started)
+            // 引擎接入后立即询问，重复调用只保留一次。
+            port.sdkIds { started++ }
+            session.connect(engine)
+            assertEquals(mapOf("query" to "credentials"), last)
+            assertEquals(1, messages.size)
+            // 缺少字段的回复不生效，断开再连接后会重新询问。
+            answersLast(mapOf("gmAppid" to "1"))
+            assertEquals(0, started)
+            session.disconnect(engine)
+            session.connect(engine)
+            assertEquals(2, messages.size)
+            assertEquals(mapOf("query" to "credentials"), last)
+            answersLast(mapOf("gmAppid" to "5944601", "umId" to "um-test"))
+            assertEquals(1, started)
+            assertEquals("5944601", CommonAPI.APPID)
+            assertEquals("um-test", CommonAPI.umID)
+            // 已经取得后不再询问。
+            session.disconnect(engine)
+            session.connect(engine)
+            assertEquals(2, messages.size)
+        } finally {
+            CommonAPI.APPID = gm
+            CommonAPI.umID = um
+        }
+    }
+
+    private fun answersLast(result: Map<*, *>) = replies.last()(result)
 }

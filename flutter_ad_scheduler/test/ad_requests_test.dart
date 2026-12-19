@@ -4,10 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('配置请求', () {
     const request = {'action': 'config', 'from': 'from_delay'};
-    Map<String, Object?> plan(bool first, bool hasOaid) => planConfigRequest({
-          'first': first,
-          'hasOaid': hasOaid,
-        });
+    Map<String, Object?> plan(bool first, bool hasOaid) =>
+        planConfigRequest({'first': first, 'hasOaid': hasOaid});
 
     test('首次缺失 OAID 先请求并等待五秒，后续仅轮询直到取得标识', () {
       expect(plan(true, false), {'request': request, 'retryMs': 5000});
@@ -39,12 +37,14 @@ void main() {
         'next': 'first',
       });
       expect(
-          planLifetime({...snapshot, 'phase': 'first', 'now': origin + 5000}), {
-        ...tick,
-        'lastTime': origin + 5000,
-        'lastReport': origin + 5000,
-        'uuid': '新编号',
-      });
+        planLifetime({...snapshot, 'phase': 'first', 'now': origin + 5000}),
+        {
+          ...tick,
+          'lastTime': origin + 5000,
+          'lastReport': origin + 5000,
+          'uuid': '新编号',
+        },
+      );
     });
 
     test('已有未报累计时启动立即补报，即使未满十分钟或旧编号缺失', () {
@@ -75,18 +75,19 @@ void main() {
     test('首次检查只在累计非正且编号为空时写入新编号', () {
       for (final uuid in [null, '', '旧编号']) {
         expect(
-            planLifetime({
-              ...snapshot,
-              'phase': 'first',
-              'total': -1,
-              'uuid': uuid,
-              'lastReport': origin - 600000,
-            }),
-            {
-              ...tick,
-              'lastTime': origin,
-              if (uuid == null || uuid.isEmpty) 'uuid': '新编号',
-            });
+          planLifetime({
+            ...snapshot,
+            'phase': 'first',
+            'total': -1,
+            'uuid': uuid,
+            'lastReport': origin - 600000,
+          }),
+          {
+            ...tick,
+            'lastTime': origin,
+            if (uuid == null || uuid.isEmpty) 'uuid': '新编号',
+          },
+        );
       }
     });
 
@@ -141,50 +142,45 @@ void main() {
     test('跨日使用真实时间差，上报基准缺失时只建立基准', () {
       final midnight = DateTime.utc(2026, 1, 1).millisecondsSinceEpoch;
       expect(
-          planLifetime({
-            ...snapshot,
-            'phase': 'tick',
-            'lastTime': midnight - 15000,
-            'now': midnight + 19000,
-            'total': 500,
-          }),
-          {
-            ...tick,
-            'lastTime': midnight + 19000,
-            'lastReport': midnight + 19000,
-            'total': 34500,
-          });
+        planLifetime({
+          ...snapshot,
+          'phase': 'tick',
+          'lastTime': midnight - 15000,
+          'now': midnight + 19000,
+          'total': 500,
+        }),
+        {
+          ...tick,
+          'lastTime': midnight + 19000,
+          'lastReport': midnight + 19000,
+          'total': 34500,
+        },
+      );
     });
 
     test('时钟回拨保留负差值，非正累计不发请求', () {
       expect(
-          planLifetime({
-            ...snapshot,
-            'phase': 'tick',
-            'lastReport': origin - 600000,
-            'lastTime': origin + 2000,
-            'total': 100,
-          }),
-          {
-            ...tick,
-            'lastTime': origin,
-            'total': -1900,
-          });
+        planLifetime({
+          ...snapshot,
+          'phase': 'tick',
+          'lastReport': origin - 600000,
+          'lastTime': origin + 2000,
+          'total': 100,
+        }),
+        {...tick, 'lastTime': origin, 'total': -1900},
+      );
     });
 
     test('正常响应只更新上报时间、编号及累计，不重置计时起点或另开定时', () {
       expect(
-          planLifetime({
-            ...snapshot,
-            'phase': 'success',
-            'total': 620000,
-            'uuid': '旧编号',
-          }),
-          {
-            'lastReport': origin,
-            'uuid': '新编号',
-            'total': 0,
-          });
+        planLifetime({
+          ...snapshot,
+          'phase': 'success',
+          'total': 620000,
+          'uuid': '旧编号',
+        }),
+        {'lastReport': origin, 'uuid': '新编号', 'total': 0},
+      );
     });
   });
 }

@@ -41,12 +41,14 @@ public final class ControllerUtils {
             MMKV.initialize(application);
             DefContextUtils.instance.setAppContext(application);
             CommonAPI.switchLog = CommonSpUtils.getSpLogStatus();
-            InfoSwitchUtils.switchInfo(application.getPackageName());
             CommonAPI.VERSION = getVersionName(application);
             initActivityListener();
             CommonSpUtils.setSpChannelNumStr(WalleChannelReader.getChannel(application, "9"));
-            initSDK();
-            AdPlatform.initialize();
+            // SDK 接入参数按包名由 Dart 的凭据配置提供，取得后再按原顺序初始化。
+            AdPlatform.sdkIds(() -> {
+                initSDK();
+                AdPlatform.initialize();
+            });
         });
     }
 
