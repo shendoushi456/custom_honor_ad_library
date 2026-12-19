@@ -26,6 +26,7 @@ void main() {
   late Map<String, Object?> reply;
   late int status;
   final deviceCalls = <Map<dynamic, dynamic>?>[];
+  final logs = <String>[];
 
   String sign(Map<Object?, Object?> wire) => signV2({
     for (final key in ['appid', 'timestamp', 'nonce', 'payload'])
@@ -48,6 +49,7 @@ void main() {
     HttpOverrides.global = null;
     received = [];
     deviceCalls.clear();
+    logs.clear();
     status = 200;
     reply = {'code': 0, 'msg': 'ok'};
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -73,6 +75,11 @@ void main() {
     });
     uri = Uri.parse('http://${server.address.host}:${server.port}/r');
     messenger.setMockMethodCallHandler(channel, (call) async {
+      // 排查日志经原生通道打印，这里只收集内容。
+      if (call.method == 'log') {
+        logs.add((call.arguments as Map)['text'] as String);
+        return null;
+      }
       expect(call.method, 'device');
       deviceCalls.add(call.arguments as Map<dynamic, dynamic>?);
       return {
@@ -195,7 +202,19 @@ void main() {
     expect(response?.body, isNull);
   });
 
-  test('验签失败、解密失败与网络异常统一返回 null', () async {
+  test('排查日志经原生通道输出：OAID、响应原文和解密结果', () async {
+    reply = {'code': 0, 'msg': 'ok', 'data': {'k': 'v'}};
+    final response = await send({'action': 'config'});
+    expect(response?.code, 0);
+    expect(logs, hasLength(3));
+    // 请求用到的 oaid 来自原生返回的设备参数。
+    expect(logs[0], '请求参数 oaid=null action=config');
+    expect(logs[1], startsWith('+respJson==='));
+    expect(jsonDecode(logs[1].substring('+respJson==='.length))['code'], 0);
+    expect(logs[2], 'String(plain, Charsets.UTF_8)===${jsonEncode(reply)}');
+  });
+
+  test('验签失败、解密失败与网络异常统一返回 null，并输出失败原因', () async {
     final good = sealed({'code': 0, 'msg': 'ok'});
     final badSign = <String, Object?>{...good, 'sign': '0' * 64};
     final badPayload = <String, Object?>{...good, 'payload': 'AAAA'};
@@ -203,11 +222,13 @@ void main() {
       ...badPayload,
       'sign': signV2(badPayload.cast<String, String>(), keys.macKey),
     };
-    for (final text in [
+    const reasons = ['响应验签失败', '响应解密失败', '响应不是合法的 JSON'];
+    for (final (index, text) in [
       jsonEncode(badSign),
       jsonEncode(badSign2),
       'not json',
-    ]) {
+    ].indexed) {
+      logs.clear();
       expect(
         await V2Client(
           channel: channel,
@@ -217,7 +238,9 @@ void main() {
         isNull,
         reason: text,
       );
+      expect(logs.last, startsWith(reasons[index]), reason: text);
     }
+    logs.clear();
     expect(
       await V2Client(
         channel: channel,
@@ -226,6 +249,7 @@ void main() {
       ).request('active', {}),
       isNull,
     );
+    expect(logs.last, startsWith('请求异常 action=active'));
   });
 
   test('非 2xx 状态码仍解析响应体', () async {

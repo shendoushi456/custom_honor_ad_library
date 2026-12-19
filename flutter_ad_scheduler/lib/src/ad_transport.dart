@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,18 @@ import 'package:flutter/services.dart';
 
 import 'info_switch_utils.dart';
 import 'v2_crypto.dart';
+
+/// 把 V2 请求的排查日志交给原生打印。
+///
+/// Dart 的 print 在 logcat 中 tag 固定为 flutter，这里改走原生通道，使 Dart 与原生
+/// 日志同为 AD_LOG。是否输出由原生的 sp_log_status 决定，失败不影响请求本身。
+void v2Log(MethodChannel channel, String message) {
+  unawaited(
+    channel
+        .invokeMethod<void>('log', {'text': message})
+        .catchError((Object _) {}),
+  );
+}
 
 /// 一次 V2 请求的结果。code 为服务端业务码，body 为解密后的响应正文，无载荷时为 null。
 class V2Response {
@@ -66,7 +79,11 @@ class V2Client {
         'device',
         action == 'config' ? {'from': body['from']} : null,
       );
-      if (device == null) return null;
+      if (device == null) {
+        v2Log(channel, '请求设备参数为空 action=$action');
+        return null;
+      }
+      v2Log(channel, '请求参数 oaid=${device['oaid']} action=$action');
       final credentials =
           _credentials ?? v2Credentials(device['package'] as String? ?? '');
       final merged = <String, Object?>{
@@ -93,9 +110,11 @@ class V2Client {
         await _sender(Uri.https(credentials['host']!, '/r'), wire),
         keys,
       );
-    } on Exception {
+    } on Exception catch (error) {
+      v2Log(channel, '请求异常 action=$action $error');
       return null;
-    } on Error {
+    } on Error catch (error) {
+      v2Log(channel, '请求错误 action=$action $error');
       return null;
     }
   }
@@ -103,6 +122,7 @@ class V2Client {
   /// 解析响应：无 payload 字段时返回业务码，否则先验签再解密。
   V2Response? _parse(String text, V2Keys keys) {
     try {
+      v2Log(channel, '+respJson===$text');
       final obj = jsonDecode(text);
       if (obj is! Map) return null;
       // 与原 optInt("code", -1) 一致：数字或数字字符串可用，其余按 -1 处理。
@@ -122,11 +142,20 @@ class V2Client {
         'payload': obj['payload'] is String ? obj['payload'] as String : '',
       };
       final sign = obj['sign'] is String ? obj['sign'] as String : '';
-      if (!verifyV2(verify, keys.macKey, sign)) return null;
+      if (!verifyV2(verify, keys.macKey, sign)) {
+        v2Log(channel, '响应验签失败 code=$code');
+        return null;
+      }
       final plain = decryptV2(verify['payload']!, keys.encKey);
-      if (plain == null) return null;
-      return V2Response(code, utf8.decode(plain));
+      if (plain == null) {
+        v2Log(channel, '响应解密失败 code=$code');
+        return null;
+      }
+      final body = utf8.decode(plain);
+      v2Log(channel, 'String(plain, Charsets.UTF_8)===$body');
+      return V2Response(code, body);
     } on FormatException {
+      v2Log(channel, '响应不是合法的 JSON');
       return null;
     }
   }

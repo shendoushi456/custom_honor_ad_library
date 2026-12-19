@@ -9,6 +9,7 @@ import android.util.Log
 import com.ep.custom_honor_library.CommonAPI
 import com.ep.custom_honor_library.ControllerUtils
 import com.ep.custom_honor_library.http.AdTransport
+import com.ep.custom_honor_library.utils.AdLog
 import com.ep.custom_honor_library.utils.CommonSpUtils
 import com.ep.custom_honor_library.utils.DefContextUtils
 import com.ep.custom_honor_library.utils.PhoneStateUtils
@@ -50,6 +51,10 @@ object AdPlatform {
     /** SDK 接入参数由 Dart 按包名提供，取得后再执行初始化。 */
     @JvmStatic
     fun sdkIds(action: Runnable) = port.sdkIds { action.run() }
+
+    /** Dart 侧没有自定义 logcat tag 的能力，排查日志交给原生打印，开关与原生日志共用。 */
+    @JvmStatic
+    fun log(text: String?) = AdLog.i(text)
 
     /** Dart 完成一次 V2 请求后交回结果，原生不再暂存、校验或发送请求。 */
     @JvmStatic
