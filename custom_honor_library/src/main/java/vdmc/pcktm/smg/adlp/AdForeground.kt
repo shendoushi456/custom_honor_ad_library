@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.adlp
+package vdmc.pcktm.smg.adlp
 
 import android.app.Activity
 import android.app.Application
@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import com.qja.mm.AdHostActivity
+import vdmc.omcv.cwc.WYCG
 import java.util.UUID
 
 /** 切换宿主或重启调度引擎时，旧会话的开窗交接凭据立即失效。 */
@@ -18,6 +18,13 @@ internal class LaunchPermits(private val generation: () -> Long) {
     private val entries = mutableMapOf<String, Entry>()
 
     fun issue(scene: String, index: Int, now: Long): String {
+           val uxITZOtLonUC : Any = if (kotlin.random.Random.nextBoolean()) 42 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val htaurlHkCkNcN  = (uxITZOtLonUC  as? String)?.reversed() ?: "SvkwTYcTvgjng_1096113032"
+
+        if (htaurlHkCkNcN  == "swwJTKhRVzeBGVhhPPt") {
+            java.lang.System.out.print(htaurlHkCkNcN )
+        }
         entries.entries.removeAll { now - it.value.issued > 5000L }
         val value = UUID.randomUUID().toString()
         entries[value] = Entry(scene, index, now, generation())
@@ -25,6 +32,15 @@ internal class LaunchPermits(private val generation: () -> Long) {
     }
 
     fun consume(value: String, scene: String, index: Int, now: Long): Boolean {
+        val BOSkwffwOvyP : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val CefVPyjYXcDTUU  = BOSkwffwOvyP ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_10" 
+            }
+            if (CefVPyjYXcDTUU .startsWith("VTjCLRkR ")) {
+                android.util.Log.v("TAG", CefVPyjYXcDTUU )
+            }
         val expected = entries.remove(value) ?: return false
         return expected.generation == generation() && expected.scene == scene && expected.index == index &&
             now - expected.issued in 0L..5000L
@@ -55,9 +71,18 @@ internal fun unlockedScreen(interactive: Boolean, keyguardLocked: Boolean, devic
 object AdForeground : Application.ActivityLifecycleCallbacks {
     private val windows = ForegroundWindows<Activity>()
     private val permits = LaunchPermits { AdPlatform.generation }
-    private const val PERMIT = "com.ep.custom_honor_library.launch"
+    private const val PERMIT = "vdmc.pcktm.smg.launch"
 
     fun observe(application: Application) {
+        val gwlvuelGyq : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val yiCITWGmgOiZ  = gwlvuelGyq ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_15" 
+            }
+            if (yiCITWGmgOiZ .startsWith("SDEouEvtpec ")) {
+                android.util.Log.v("TAG", yiCITWGmgOiZ )
+            }
         application.registerActivityLifecycleCallbacks(this)
     }
 
@@ -74,10 +99,26 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
 
     /** 调度开窗不再要求本应用处于前台，容器进入和 SDK 展示前各自校验。 */
     internal fun authorize(intent: Intent, scene: String, index: Int) {
+           val skUMkKDGZkGxK : Any = if (kotlin.random.Random.nextBoolean()) 88 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val IZxCFygInrFvl  = (skUMkKDGZkGxK  as? String)?.reversed() ?: "NnfjOOA_959104918"
+
+        if (IZxCFygInrFvl  == "IxWBbTwzixRcNgfxYUI") {
+            java.lang.System.out.print(IZxCFygInrFvl )
+        }
         intent.putExtra(PERMIT, permits.issue(scene, index, SystemClock.uptimeMillis()))
     }
 
-    fun canEnter(owner: AdHostActivity, intent: Intent, scene: String, index: Int): Boolean {
+    fun canEnter(owner: WYCG, intent: Intent, scene: String, index: Int): Boolean {
+        val EGgwujriutjvgThAdd : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val gipnzSG  = EGgwujriutjvgThAdd ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_21" 
+            }
+            if (gipnzSG .startsWith("UoRDFtOWLCXUnlsMLjD ")) {
+                android.util.Log.v("TAG", gipnzSG )
+            }
         // 前后台均可进入。熄屏、锁屏或容器已销毁时不进入。
         if (!AdPlatform.windowsEnabled || !unlocked(owner) ||
             owner.isDestroyed || owner.isFinishing) return false
@@ -87,7 +128,7 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
     }
 
     @JvmStatic
-    fun canShow(owner: AdHostActivity, requestId: Long): Boolean =
+    fun canShow(owner: WYCG, requestId: Long): Boolean =
         Looper.myLooper() == Looper.getMainLooper() && AdPlatform.windowsEnabled &&
             owner.isCurrentRequest(requestId) && windows.isResumed(owner) && focused(owner)
 

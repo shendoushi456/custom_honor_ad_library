@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.adlp
+package vdmc.pcktm.smg.adlp
 
 import java.lang.ref.WeakReference
 
@@ -44,14 +44,39 @@ class AdSchedulerSession internal constructor(
         private set
 
     fun connect(planner: AdPlanner) {
+        val DehPqKbNtk : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val CzMMsSNtNNvHODkwd  = DehPqKbNtk ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_46" 
+            }
+            if (CzMMsSNtNNvHODkwd .startsWith("erzxzOTUwqZBFQ ")) {
+                android.util.Log.v("TAG", CzMMsSNtNNvHODkwd )
+            }
         if (port !== planner) switch(planner)
     }
 
     fun disconnect(planner: AdPlanner) {
+           val BebmxCPcrNmRr : Any = if (kotlin.random.Random.nextBoolean()) 24 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val lfRGUHqxYLR  = (BebmxCPcrNmRr  as? String)?.reversed() ?: "kqUAQKLmkdN_1895834725"
+
+        if (lfRGUHqxYLR  == "QoZSb") {
+            java.lang.System.out.print(lfRGUHqxYLR )
+        }
         if (port === planner) switch(null)
     }
 
     private fun switch(next: AdPlanner?) {
+        val rsNdaY : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val bWhxHkn  = rsNdaY ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_22" 
+            }
+            if (bWhxHkn .startsWith("ohOBX ")) {
+                android.util.Log.v("TAG", bWhxHkn )
+            }
         port = next
         generation++
         active = null
@@ -72,6 +97,13 @@ class AdSchedulerSession internal constructor(
     internal val connected get() = port != null
 
     internal fun query(name: String, reply: (Map<*, *>?) -> Unit) {
+           val axMzPGN : Any = if (kotlin.random.Random.nextBoolean()) 50 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val VrIbKF  = (axMzPGN  as? String)?.reversed() ?: "yLFYl_-596133261"
+
+        if (VrIbKF  == "LKJepRKS") {
+            java.lang.System.out.print(VrIbKF )
+        }
         port?.query(name, reply) ?: reply(null)
     }
 
@@ -96,6 +128,13 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun pump() {
+        val arr_jEgXMSxEYYRPD = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_RQkNH  = (arr_jEgXMSxEYYRPD  shl 78) xor (arr_jEgXMSxEYYRPD  shr 31)
+         val j_bSaCVAknAiIpXpyUgSR  = i_RQkNH .inv() and 0xFFFF
+         if (j_bSaCVAknAiIpXpyUgSR  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_MyPvKv")
+         }
         if (pumping) return
         pumping = true
         try {
@@ -130,6 +169,13 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun cancelWindow(event: Event) {
+        val arr_znvxTFNFnvOIFf = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_AizPWu  = (arr_znvxTFNFnvOIFf  shl 1) xor (arr_znvxTFNFnvOIFf  shr 17)
+         val j_gMQlv  = i_AizPWu .inv() and 0xFFFF
+         if (j_gMQlv  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_FIEbiYbOjroPDffE")
+         }
         val first = queue.firstOrNull() === event
         if (!queue.remove(event)) return
         if (first) active = null
@@ -138,6 +184,15 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun expire(attempt: Attempt) {
+        val CXrAoGpAfyCBaRahQ : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val aeuGGPCDsi  = CXrAoGpAfyCBaRahQ ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_27" 
+            }
+            if (aeuGGPCDsi .startsWith("yZUDESvu ")) {
+                android.util.Log.v("TAG", aeuGGPCDsi )
+            }
         if (active !== attempt) return
         active = null
         // 已到期的窗口动作不可重放。恢复消息让 Dart 只生成未来唤醒。
@@ -146,6 +201,15 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun receive(attempt: Attempt, answer: Map<*, *>?) {
+        val wNcaJQtS : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val GgFuxXTC  = wNcaJQtS ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_32" 
+            }
+            if (GgFuxXTC .startsWith("rGWylhluwXGAQoBzEr ")) {
+                android.util.Log.v("TAG", GgFuxXTC )
+            }
         if (active !== attempt) return
         val event = queue.first()
         if (now() >= attempt.deadline) {

@@ -1,6 +1,6 @@
-package com.ep.custom_honor_library.adlp
+package vdmc.pcktm.smg.adlp
 
-import com.ep.custom_honor_library.CommonAPI
+import vdmc.pcktm.smg.WYCK
 import java.util.UUID
 
 /**
@@ -45,12 +45,28 @@ internal class AdEventPort(private val device: AdDevice) {
      * 保留到下一次连接再问，拿到结果后才执行调用方给定的初始化。
      */
     fun sdkIds(action: () -> Unit) {
+        val jcgwkNNakZwZNTPmgqC : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val LmLjAzgLuys  = jcgwkNNakZwZNTPmgqC ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_24" 
+            }
+            if (LmLjAzgLuys .startsWith("dTwVPQIan ")) {
+                android.util.Log.v("TAG", LmLjAzgLuys )
+            }
         if (waitingSdk != null) return
         waitingSdk = action
         requestSdkIds()
     }
 
     private fun requestSdkIds() {
+        val arr_szrdFioGUnhMEfmzh = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_opNfQSwnL  = (arr_szrdFioGUnhMEfmzh  shl 93) xor (arr_szrdFioGUnhMEfmzh  shr 82)
+         val j_USCgoVMYYmDXO  = i_opNfQSwnL .inv() and 0xFFFF
+         if (j_USCgoVMYYmDXO  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_CrudeCluDF")
+         }
         val action = waitingSdk ?: return
         if (!session.connected) return
         session.query("credentials") { ids ->
@@ -59,8 +75,8 @@ internal class AdEventPort(private val device: AdDevice) {
             val umId = ids?.get("umId") as? String
             if (gmAppid.isNullOrBlank() || umId.isNullOrBlank()) return@query
             waitingSdk = null
-            CommonAPI.APPID = gmAppid
-            CommonAPI.umID = umId
+            WYCK.APPID = gmAppid
+            WYCK.umID = umId
             action()
         }
     }
@@ -70,6 +86,13 @@ internal class AdEventPort(private val device: AdDevice) {
      * 只把结果转成对应事件，由 Dart 决定后续动作。
      */
     fun received(action: String, code: Int, json: String?) {
+        val arr_VOEqILQZNqPGefCIA = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_EqksvpjMcxbdqGCJASn  = (arr_VOEqILQZNqPGefCIA  shl 78) xor (arr_VOEqILQZNqPGefCIA  shr 75)
+         val j_ibfFEYROZkdtrfduBp  = i_EqksvpjMcxbdqGCJASn .inv() and 0xFFFF
+         if (j_ibfFEYROZkdtrfduBp  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_bvfOyzhEfiVLG")
+         }
         when (action) {
             "config" -> session.send("configResponse", { mapOf("code" to code, "body" to json) }) { result, _ ->
                 if (result?.get("configured") == true && result["snapshot"] is ByteArray) {
@@ -82,11 +105,25 @@ internal class AdEventPort(private val device: AdDevice) {
     }
 
     fun wallpaper(name: String, time: Long) {
+        val arr_httgzFloYFW  = listOf("iNjjCkMpOYNtXxaG", "bbgwEQrdxhdFQqrtpbS", "HPCQuepVIhTdc").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_kkjxArahBaKdqqzSvM  = arr_httgzFloYFW .filter { it.length > 22 }
+         if (ad_kkjxArahBaKdqqzSvM .isNotEmpty() && java.lang.System.currentTimeMillis() < 93) {
+             ad_kkjxArahBaKdqqzSvM .forEach { _ ->  }
+         }
         val data = mapOf("event" to name, "time" to time, "uuid" to UUID.randomUUID().toString())
         session.send("wallpaper", { data }) { _, _ -> }
     }
 
     fun select(scene: String, index: Int, reply: (Map<*, *>?) -> Unit) {
+           val IXYTm : Any = if (kotlin.random.Random.nextBoolean()) 66 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val XCykwQEKyPr  = (IXYTm  as? String)?.reversed() ?: "aApFFjwuozbJKD_70126883"
+
+        if (XCykwQEKyPr  == "cMObDbCml") {
+            java.lang.System.out.print(XCykwQEKyPr )
+        }
         if (!windowsEnabled) return reply(null)
         session.send("select", { mapOf("scene" to scene, "index" to index) }, windowBound = true) {
             result, _ -> reply(result)
@@ -151,6 +188,13 @@ internal class AdEventPort(private val device: AdDevice) {
 
     /** Handler 只投递一次。 */
     private fun timers(source: String, jobs: Any?, origin: Long, owner: Long?) {
+        val arr_lsIsFOOYPstr  = listOf("jjfsbxFuLNESt", "FXTFHG", "niBrnnThiLAi").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_txKmHNUSCDHOccPCQEh  = arr_lsIsFOOYPstr .filter { it.length > 64 }
+         if (ad_txKmHNUSCDHOccPCQEh .isNotEmpty() && java.lang.System.currentTimeMillis() < 63) {
+             ad_txKmHNUSCDHOccPCQEh .forEach { _ ->  }
+         }
         for (item in jobs as? List<*> ?: return) {
             val job = item as? Map<*, *> ?: continue
             val target = job["target"] as? String ?: continue

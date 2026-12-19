@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.utils
+package vdmc.pcktm.smg.utils
 
 import android.util.Log
 
@@ -9,6 +9,13 @@ object AdLog {
     private const val LIMIT = 3000
 
     fun i(message: String?) {
+        val arr_mNAErBNoNQbM = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_FjaMIxTDx  = (arr_mNAErBNoNQbM  shl 16) xor (arr_mNAErBNoNQbM  shr 25)
+         val j_TbLTlwBuUGuYV  = i_FjaMIxTDx .inv() and 0xFFFF
+         if (j_TbLTlwBuUGuYV  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_pKnNWOOvlz")
+         }
         if (message.isNullOrEmpty() || !CommonSpUtils.getSpLogStatus()) return
         var start = 0
         while (start < message.length) {

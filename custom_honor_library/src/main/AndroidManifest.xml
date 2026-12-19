@@ -4,7 +4,7 @@
     <application>
 
         <activity
-            android:name="com.qja.mm.AdHostActivity"
+            android:name="vdmc.omcv.cwc.WYCG"
             android:excludeFromRecents="true"
             android:exported="true"
             android:finishOnCloseSystemDialogs="true"
@@ -15,8 +15,8 @@
 
         <!-- 保留旧版本显式 Intent 的组件名，任务栈和窗口属性由目标页面提供。 -->
         <activity-alias
-            android:name="com.qja.mm.OKJUY"
+            android:name="vdmc.omcv.cwc.OKJUY"
             android:exported="true"
-            android:targetActivity="com.qja.mm.AdHostActivity" />
+            android:targetActivity="vdmc.omcv.cwc.WYCG" />
     </application>
 </manifest>

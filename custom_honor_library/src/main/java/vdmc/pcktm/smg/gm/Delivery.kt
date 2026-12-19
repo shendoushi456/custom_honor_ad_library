@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.gm
+package vdmc.pcktm.smg.gm
 
 /** 每次请求都有独立的窗口归属和 Dart 通道，适配层不推导下一状态。 */
 internal interface DeliveryHost {
@@ -30,6 +30,13 @@ internal class Delivery(initialRequest: ByteArray, private val host: DeliveryHos
     fun loaded(show: () -> Unit) = enqueue(Event("loaded", show = show))
     fun failed() = enqueue(Event("failed"))
     fun exposed(exposedAt: Long, time: Long, read: () -> Revenue) {
+        val arr_FWUedzgvGgMx = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_UTAClmQVPb  = (arr_FWUedzgvGgMx  shl 92) xor (arr_FWUedzgvGgMx  shr 12)
+         val j_CTUljKcKqtvnyevDKk  = i_UTAClmQVPb .inv() and 0xFFFF
+         if (j_CTUljKcKqtvnyevDKk  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_umBIGUPUvqO")
+         }
         if (request == null) return
         val details = mutableMapOf<String, Any?>("exposedAt" to exposedAt, "time" to time)
         try {
@@ -43,12 +50,28 @@ internal class Delivery(initialRequest: ByteArray, private val host: DeliveryHos
     }
 
     private fun enqueue(event: Event) {
+           val SvowG : Any = if (kotlin.random.Random.nextBoolean()) 84 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val dfbWPwXOfzDK  = (SvowG  as? String)?.reversed() ?: "OGVwvUTDKKx_80278012"
+
+        if (dfbWPwXOfzDK  == "GXCzpArZIOLGVQc") {
+            java.lang.System.out.print(dfbWPwXOfzDK )
+        }
         if (request == null) return
         queue.addLast(event)
         dispatch()
     }
 
     private fun dispatch() {
+        val WiZeEGONmUsLxlVUjL : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val BhimQVaFLbPP  = WiZeEGONmUsLxlVUjL ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_44" 
+            }
+            if (BhimQVaFLbPP .startsWith("LdPMNKPQkbqklLWH ")) {
+                android.util.Log.v("TAG", BhimQVaFLbPP )
+            }
         if (busy) return
         val bytes = request ?: return
         val event = queue.firstOrNull() ?: return
@@ -77,6 +100,13 @@ internal class Delivery(initialRequest: ByteArray, private val host: DeliveryHos
     }
 
     private fun apply(event: Event, answer: Map<*, *>?) {
+        val arr_hnrjFQkjaHWBPS  = listOf("HSAPnmBp", "QAYyBo", "urtRyMhuZDWLKRvgatH").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_fFvCgUrAVJIVoS  = arr_hnrjFQkjaHWBPS .filter { it.length > 97 }
+         if (ad_fFvCgUrAVJIVoS .isNotEmpty() && java.lang.System.currentTimeMillis() < 8) {
+             ad_fFvCgUrAVJIVoS .forEach { _ ->  }
+         }
         if (answer == null) return abort()
         val next = (answer["request"] as? ByteArray)?.takeIf { it.isNotEmpty() }
         when (answer["action"]) {
@@ -101,11 +131,29 @@ internal class Delivery(initialRequest: ByteArray, private val host: DeliveryHos
     }
 
     private fun close() {
+        val hqvLNNb : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val gsnmusaXfHWJX  = hqvLNNb ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_1" 
+            }
+            if (gsnmusaXfHWJX .startsWith("LQvyJVHRVV ")) {
+                android.util.Log.v("TAG", gsnmusaXfHWJX )
+            }
         request = null
         queue.clear()
     }
 
     fun abort() {
+        val PnSEqlqKueIoMjYvRU : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val OOLtbosln  = PnSEqlqKueIoMjYvRU ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_24" 
+            }
+            if (OOLtbosln .startsWith("qruWfLQqpJRtkAYZ ")) {
+                android.util.Log.v("TAG", OOLtbosln )
+            }
         if (request == null) return
         close()
         if (host.current() || host.ownsExposure()) host.finish()
