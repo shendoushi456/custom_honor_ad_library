@@ -75,3 +75,6 @@
 
 
 -keep class com.gg.ek.** {*;}
+
+# === 混淆脚本按 moveDir 包映射自动翻译追加的业务包 keep（解决改名后失配）===
+-keep class mwzl.nqnqc.rjok.** {*;}

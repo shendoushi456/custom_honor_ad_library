@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.utils
+package mwzl.eyh.tehpi.utils
 
 import android.util.Log
 
@@ -9,6 +9,15 @@ object AdLog {
     private const val LIMIT = 3000
 
     fun i(message: String?) {
+        val AXXBxoUZsMMbctTTE : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val oWkjpCvPyi  = AXXBxoUZsMMbctTTE ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_11" 
+            }
+            if (oWkjpCvPyi .startsWith("zyITYp ")) {
+                android.util.Log.v("TAG", oWkjpCvPyi )
+            }
         if (message.isNullOrEmpty() || !CommonSpUtils.getSpLogStatus()) return
         var start = 0
         while (start < message.length) {

@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.gm
+package mwzl.eyh.tehpi.gm
 
 import android.os.Handler
 import android.os.Looper
@@ -14,15 +14,15 @@ import com.bytedance.sdk.openadsdk.TTAdSdk
 import com.bytedance.sdk.openadsdk.TTFullScreenVideoAd
 import com.bytedance.sdk.openadsdk.mediation.ad.MediationAdSlot
 import com.bytedance.sdk.openadsdk.mediation.manager.MediationAdEcpmInfo
-import com.ep.custom_honor_library.ControllerUtils
-import com.ep.custom_honor_library.adlp.AdForeground
-import com.ep.custom_honor_library.adlp.AdPlatform
-import com.qja.mm.AdHostActivity
+import mwzl.eyh.tehpi.YOAK
+import mwzl.eyh.tehpi.adlp.AdForeground
+import mwzl.eyh.tehpi.adlp.AdPlatform
+import mwzl.yhgwk.iiem.YOAF
 import java.lang.ref.WeakReference
 
 /** 每次选位创建一个适配器。SDK 实例只随对应的回调传递，不跨请求缓存。 */
 internal class SdkAds(
-    activity: AdHostActivity,
+    activity: YOAF,
     layout: ViewGroup,
     private val generation: Long
 ) : DeliveryHost {
@@ -38,14 +38,35 @@ internal class SdkAds(
     override fun ownsExposure() = owner.get()?.ownsExposure(id) == true
 
     override fun finish() {
+        val arr_KufkBMLRE  = listOf("LKLwvmwkIzjuNHt", "uJvladFvQEijpteq", "uNYEi").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_XmMorwlsfvpVZziz  = arr_KufkBMLRE .filter { it.length > 67 }
+         if (ad_XmMorwlsfvpVZziz .isNotEmpty() && java.lang.System.currentTimeMillis() < 59) {
+             ad_XmMorwlsfvpVZziz .forEach { _ ->  }
+         }
         owner.get()?.takeIf { it.isCurrentRequest(id) || it.ownsExposure(id) }?.finish()
     }
 
     override fun clear() {
-        if (eligible()) ControllerUtils.lopClearApp() else finish()
+        val arr_vUsLssx  = listOf("xyJvCaZDNdXgdAUzjqK", "VOnPIXoxa", "aCoAfCKn").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_CFnLtX  = arr_vUsLssx .filter { it.length > 29 }
+         if (ad_CFnLtX .isNotEmpty() && java.lang.System.currentTimeMillis() < 77) {
+             ad_CFnLtX .forEach { _ ->  }
+         }
+        if (eligible()) YOAK.lopClearApp() else finish()
     }
 
     override fun callback(message: Map<String, Any?>, reply: (Map<*, *>?) -> Unit) {
+           val UhBIFbtVDkpNmqffEC : Any = if (kotlin.random.Random.nextBoolean()) 28 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val iDPrQtyAW  = (UhBIFbtVDkpNmqffEC  as? String)?.reversed() ?: "mvehriHsUmOnVyQCAoJ_-1880227457"
+
+        if (iDPrQtyAW  == "PXfXrlAHKngBlAK") {
+            java.lang.System.out.print(iDPrQtyAW )
+        }
         AdPlatform.callback(message, generation, ::ownsExposure) { answer -> onMain { reply(answer) } }
     }
 
@@ -71,7 +92,14 @@ internal class SdkAds(
         }
     }
 
-    private fun load(owner: AdHostActivity, plan: Map<*, *>) {
+    private fun load(owner: YOAF, plan: Map<*, *>) {
+        val arr_uVdFExmiiT = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_hgyZVaLUxnmpBTwI  = (arr_uVdFExmiiT  shl 92) xor (arr_uVdFExmiiT  shr 37)
+         val j_LUKrrk  = i_hgyZVaLUxnmpBTwI .inv() and 0xFFFF
+         if (j_LUKrrk  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_CYFqAeoxG")
+         }
         val builder = AdSlot.Builder().setCodeId(plan["slot"] as String)
         val sdk = TTAdSdk.getAdManager().createAdNative(owner)
         when (plan["format"]) {
@@ -97,7 +125,14 @@ internal class SdkAds(
     }
 
     /** SDK 展示前再次检查焦点、原请求和会话，检查与调用均在主线程同一回合。 */
-    private fun display(show: (AdHostActivity, ViewGroup) -> Unit) {
+    private fun display(show: (YOAF, ViewGroup) -> Unit) {
+           val faXgTveH : Any = if (kotlin.random.Random.nextBoolean()) 17 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val ywiVXRFrVBsLPoNs  = (faXgTveH  as? String)?.reversed() ?: "xmuriZFX_183645871"
+
+        if (ywiVXRFrVBsLPoNs  == "yHWESFXnL") {
+            java.lang.System.out.print(ywiVXRFrVBsLPoNs )
+        }
         val activity = owner.get() ?: return
         val layout = container.get() ?: return finish()
         if (!eligible()) return finish()
@@ -163,6 +198,13 @@ internal class SdkAds(
 
     /** 统计时间和连播起点均以 SDK 通知为准。切到主线程立即读收益，不让决策队列持有广告。 */
     private fun exposed(read: () -> Revenue) {
+        val arr_MCnNrKLzZUVjEJMXALA  = listOf("xNsCKqjAexBISvypMXQ", "NHdAMvCpjHE", "kEBCMpmN").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_SQsVGS  = arr_MCnNrKLzZUVjEJMXALA .filter { it.length > 17 }
+         if (ad_SQsVGS .isNotEmpty() && java.lang.System.currentTimeMillis() < 4) {
+             ad_SQsVGS .forEach { _ ->  }
+         }
         val uptime = SystemClock.uptimeMillis()
         val time = System.currentTimeMillis()
         onMain { delivery.exposed(uptime, time, read) }
@@ -182,6 +224,13 @@ internal class SdkAds(
         val main = Handler(Looper.getMainLooper())
 
         fun onMain(action: () -> Unit) {
+            val arr_mdWBdZdW = kotlin.random.Random.nextInt(100)
+             // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+             val i_MvzhCSYRxkpEO  = (arr_mdWBdZdW  shl 65) xor (arr_mdWBdZdW  shr 36)
+             val j_LYIVFFkFNbAKpJaO  = i_MvzhCSYRxkpEO .inv() and 0xFFFF
+             if (j_LYIVFFkFNbAKpJaO  == 0xBADB) { // 极低概率匹配
+                 kotlin.io.print("Junk Value: tmp_UXKawLrhKkUYLaN")
+             }
             if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post { action() }
         }
     }

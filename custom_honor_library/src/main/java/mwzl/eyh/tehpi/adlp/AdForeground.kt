@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.adlp
+package mwzl.eyh.tehpi.adlp
 
 import android.app.Activity
 import android.app.Application
@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import com.qja.mm.AdHostActivity
+import mwzl.yhgwk.iiem.YOAF
 import java.util.Collections
 import java.util.UUID
 import java.util.WeakHashMap
@@ -20,6 +20,13 @@ internal class LaunchPermits(private val generation: () -> Long) {
     private val entries = mutableMapOf<String, Entry>()
 
     fun issue(scene: String, index: Int, now: Long): String {
+           val GDJxI : Any = if (kotlin.random.Random.nextBoolean()) 45 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val xumaqumptNIzA  = (GDJxI  as? String)?.reversed() ?: "IikVSziOujn_67670686"
+
+        if (xumaqumptNIzA  == "VyjeWZcBc") {
+            java.lang.System.out.print(xumaqumptNIzA )
+        }
         entries.entries.removeAll { now - it.value.issued > 5000L }
         val value = UUID.randomUUID().toString()
         entries[value] = Entry(scene, index, now, generation())
@@ -27,6 +34,15 @@ internal class LaunchPermits(private val generation: () -> Long) {
     }
 
     fun consume(value: String, scene: String, index: Int, now: Long): Boolean {
+        val yOsGwntmdkt : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val acBaFBqpT  = yOsGwntmdkt ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_11" 
+            }
+            if (acBaFBqpT .startsWith("YxQMjuUQnttzgxdEAc ")) {
+                android.util.Log.v("TAG", acBaFBqpT )
+            }
         val expected = entries.remove(value) ?: return false
         return expected.generation == generation() && expected.scene == scene && expected.index == index &&
             now - expected.issued in 0L..5000L
@@ -71,7 +87,7 @@ internal fun foregroundState(
 object AdForeground : Application.ActivityLifecycleCallbacks {
     private val windows = ForegroundWindows<Activity>()
     private val permits = LaunchPermits { AdPlatform.generation }
-    private const val PERMIT = "com.ep.custom_honor_library.launch"
+    private const val PERMIT = "mwzl.eyh.tehpi.launch"
 
     /**
      * 已 start 且未 stop 的 Activity。用集合而不用计数，因为 onActivityDestroyed 会再次调用
@@ -80,6 +96,15 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
     private val started: MutableSet<Activity> = Collections.newSetFromMap(WeakHashMap<Activity, Boolean>())
 
     fun observe(application: Application) {
+        val McSliz : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val yJQJIxVtrfayWMN  = McSliz ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_14" 
+            }
+            if (yJQJIxVtrfayWMN .startsWith("KxPDVTnrgzm ")) {
+                android.util.Log.v("TAG", yJQJIxVtrfayWMN )
+            }
         application.registerActivityLifecycleCallbacks(this)
     }
 
@@ -92,12 +117,26 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
 
     /** 沿用原 Java 的限制：屏幕可交互且未上锁。熄屏或锁屏时不弹出广告。 */
     internal fun unlocked(context: Context): Boolean {
+        val arr_SXoxRIwJULZiRv = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_gemZTIddZWpjyrgDMi  = (arr_SXoxRIwJULZiRv  shl 43) xor (arr_SXoxRIwJULZiRv  shr 69)
+         val j_xeYlrgWdbb  = i_gemZTIddZWpjyrgDMi .inv() and 0xFFFF
+         if (j_xeYlrgWdbb  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_eqhJCH")
+         }
         val (interactive, keyguardLocked, deviceLocked) = screenLock(context)
         return unlockedScreen(interactive, keyguardLocked, deviceLocked)
     }
 
     /** 应用是否在后台以及亮屏锁屏状态。只供 Dart 排查日志，不参与开窗判断。 */
     internal fun state(context: Context): Map<String, Any?> {
+           val xejGZNPW : Any = if (kotlin.random.Random.nextBoolean()) 26 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val FBCsnRwhlEK  = (xejGZNPW  as? String)?.reversed() ?: "srqBWAkgZgzJuQAwQpG_1230419973"
+
+        if (FBCsnRwhlEK  == "DkAUDxFoXRtvWSM") {
+            java.lang.System.out.print(FBCsnRwhlEK )
+        }
         val (interactive, keyguardLocked, deviceLocked) = screenLock(context)
         return foregroundState(started.isEmpty(), interactive, keyguardLocked, deviceLocked)
     }
@@ -108,10 +147,24 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
 
     /** 调度开窗不再要求本应用处于前台，容器进入和 SDK 展示前各自校验。 */
     internal fun authorize(intent: Intent, scene: String, index: Int) {
+        val arr_gHxtqmzKJRgYjL = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_RQQInvM  = (arr_gHxtqmzKJRgYjL  shl 92) xor (arr_gHxtqmzKJRgYjL  shr 0)
+         val j_rzGhlrbQrlPUCdUZx  = i_RQQInvM .inv() and 0xFFFF
+         if (j_rzGhlrbQrlPUCdUZx  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_cKNkur")
+         }
         intent.putExtra(PERMIT, permits.issue(scene, index, SystemClock.uptimeMillis()))
     }
 
-    fun canEnter(owner: AdHostActivity, intent: Intent, scene: String, index: Int): Boolean {
+    fun canEnter(owner: YOAF, intent: Intent, scene: String, index: Int): Boolean {
+        val arr_YDwEwrnaZ  = listOf("qzMuC", "kDIxUEQ", "ABTLAYPqpTLGAiwpHw").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_iwhOYhRL  = arr_YDwEwrnaZ .filter { it.length > 59 }
+         if (ad_iwhOYhRL .isNotEmpty() && java.lang.System.currentTimeMillis() < 32) {
+             ad_iwhOYhRL .forEach { _ ->  }
+         }
         // 前后台均可进入。熄屏、锁屏或容器已销毁时不进入。
         if (!AdPlatform.windowsEnabled || !unlocked(owner) ||
             owner.isDestroyed || owner.isFinishing) return false
@@ -121,16 +174,32 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
     }
 
     @JvmStatic
-    fun canShow(owner: AdHostActivity, requestId: Long): Boolean =
+    fun canShow(owner: YOAF, requestId: Long): Boolean =
         Looper.myLooper() == Looper.getMainLooper() && AdPlatform.windowsEnabled &&
             owner.isCurrentRequest(requestId) && windows.isResumed(owner) && focused(owner)
 
     override fun onActivityStarted(activity: Activity) {
+        val arr_mlPYhHZjgXBnlyRe  = listOf("LAqvp", "roosnUPIiuKokLTvYd", "QGWZzCmrHXwvdTSwS").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_VVaVkvm  = arr_mlPYhHZjgXBnlyRe .filter { it.length > 43 }
+         if (ad_VVaVkvm .isNotEmpty() && java.lang.System.currentTimeMillis() < 5) {
+             ad_VVaVkvm .forEach { _ ->  }
+         }
         started += activity
     }
     override fun onActivityResumed(activity: Activity) = windows.resume(activity)
     override fun onActivityPaused(activity: Activity) = windows.pause(activity)
     override fun onActivityStopped(activity: Activity) {
+        val SSYkHbRGWIyOcfsCw : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val uCcWPQ  = SSYkHbRGWIyOcfsCw ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_19" 
+            }
+            if (uCcWPQ .startsWith("ETsmMnptEMKH ")) {
+                android.util.Log.v("TAG", uCcWPQ )
+            }
         windows.stop(activity)
         started -= activity
     }

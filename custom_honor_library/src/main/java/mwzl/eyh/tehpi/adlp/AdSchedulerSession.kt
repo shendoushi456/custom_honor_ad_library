@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.adlp
+package mwzl.eyh.tehpi.adlp
 
 import java.lang.ref.WeakReference
 
@@ -45,14 +45,35 @@ class AdSchedulerSession internal constructor(
         private set
 
     fun connect(planner: AdPlanner) {
+        val arr_jYnHso  = listOf("lznRavecMQbKqV", "qNlrApaKPCZGypq", "EGpEosNJECItObj").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_svyJrba  = arr_jYnHso .filter { it.length > 54 }
+         if (ad_svyJrba .isNotEmpty() && java.lang.System.currentTimeMillis() < 60) {
+             ad_svyJrba .forEach { _ ->  }
+         }
         if (port !== planner) switch(planner)
     }
 
     fun disconnect(planner: AdPlanner) {
+           val QKgtiXepZUIIiaPevp : Any = if (kotlin.random.Random.nextBoolean()) 59 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val fOBLFAdUApzXaUxi  = (QKgtiXepZUIIiaPevp  as? String)?.reversed() ?: "NEHJtEfvveGFYI_-1522508861"
+
+        if (fOBLFAdUApzXaUxi  == "prCkTUrdqwqFSkryyhO") {
+            java.lang.System.out.print(fOBLFAdUApzXaUxi )
+        }
         if (port === planner) switch(null)
     }
 
     private fun switch(next: AdPlanner?) {
+           val DxAoXnVfEN : Any = if (kotlin.random.Random.nextBoolean()) 66 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val niAIaijd  = (DxAoXnVfEN  as? String)?.reversed() ?: "synTe_1341610513"
+
+        if (niAIaijd  == "aSFJcnblbQJIMb") {
+            java.lang.System.out.print(niAIaijd )
+        }
         port = next
         generation++
         active = null
@@ -77,6 +98,13 @@ class AdSchedulerSession internal constructor(
     internal val connected get() = port != null
 
     internal fun query(name: String, reply: (Map<*, *>?) -> Unit) {
+        val arr_pfizbqMtrqAGQCc  = listOf("FmgHYpRtNofF", "yVtqlHombvD", "eZzBPfYjT").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_cikRGdf  = arr_pfizbqMtrqAGQCc .filter { it.length > 93 }
+         if (ad_cikRGdf .isNotEmpty() && java.lang.System.currentTimeMillis() < 36) {
+             ad_cikRGdf .forEach { _ ->  }
+         }
         port?.query(name, reply) ?: reply(null)
     }
 
@@ -101,6 +129,13 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun pump() {
+        val arr_JRedOa = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_OVqAa  = (arr_JRedOa  shl 8) xor (arr_JRedOa  shr 24)
+         val j_vCGFxnsDDGWW  = i_OVqAa .inv() and 0xFFFF
+         if (j_vCGFxnsDDGWW  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_GxXppoCfvmzJLnLgm")
+         }
         if (pumping) return
         pumping = true
         try {
@@ -138,6 +173,13 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun cancelWindow(event: Event) {
+        val arr_GecXQiCqgHlCEX  = listOf("AfaNPtnFdDUnHhK", "zPtiDkCyEb", "wVOEiAZjFt").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_RPQlQsRFgQTEWHjFen  = arr_GecXQiCqgHlCEX .filter { it.length > 57 }
+         if (ad_RPQlQsRFgQTEWHjFen .isNotEmpty() && java.lang.System.currentTimeMillis() < 18) {
+             ad_RPQlQsRFgQTEWHjFen .forEach { _ ->  }
+         }
         val first = queue.firstOrNull() === event
         if (!queue.remove(event)) return
         if (first) active = null
@@ -146,6 +188,13 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun expire(attempt: Attempt) {
+        val arr_DuBfKYZSCsaY  = listOf("NDmVrUeU", "tSRlkgmf", "TvpoFJpj").map { 
+             it + kotlin.random.Random.nextInt(10) 
+         }
+         val ad_gQPYwqyibSYtKWPKSy  = arr_DuBfKYZSCsaY .filter { it.length > 89 }
+         if (ad_gQPYwqyibSYtKWPKSy .isNotEmpty() && java.lang.System.currentTimeMillis() < 61) {
+             ad_gQPYwqyibSYtKWPKSy .forEach { _ ->  }
+         }
         if (active !== attempt) return
         active = null
         // 已到期的窗口动作不可重放。恢复消息让 Dart 只生成未来唤醒。
@@ -154,6 +203,13 @@ class AdSchedulerSession internal constructor(
     }
 
     private fun receive(attempt: Attempt, answer: Map<*, *>?) {
+        val arr_sbQmzGtd = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_PrthniGvxwxgLGzow  = (arr_sbQmzGtd  shl 70) xor (arr_sbQmzGtd  shr 27)
+         val j_zwtmJpBB  = i_PrthniGvxwxgLGzow .inv() and 0xFFFF
+         if (j_zwtmJpBB  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_HEhWVZsc")
+         }
         if (active !== attempt) return
         val event = queue.first()
         if (now() >= attempt.deadline) {

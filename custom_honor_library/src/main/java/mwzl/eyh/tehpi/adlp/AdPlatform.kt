@@ -1,4 +1,4 @@
-package com.ep.custom_honor_library.adlp
+package mwzl.eyh.tehpi.adlp
 
 import android.content.Intent
 import android.os.Build
@@ -6,14 +6,14 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import com.ep.custom_honor_library.CommonAPI
-import com.ep.custom_honor_library.ControllerUtils
-import com.ep.custom_honor_library.http.AdTransport
-import com.ep.custom_honor_library.utils.AdLog
-import com.ep.custom_honor_library.utils.CommonSpUtils
-import com.ep.custom_honor_library.utils.DefContextUtils
-import com.ep.custom_honor_library.utils.PhoneStateUtils
-import com.qja.mm.AdHostActivity
+import mwzl.eyh.tehpi.YOAJ
+import mwzl.eyh.tehpi.YOAK
+import mwzl.eyh.tehpi.http.AdTransport
+import mwzl.eyh.tehpi.utils.AdLog
+import mwzl.eyh.tehpi.utils.CommonSpUtils
+import mwzl.eyh.tehpi.utils.DefContextUtils
+import mwzl.eyh.tehpi.utils.PhoneStateUtils
+import mwzl.yhgwk.iiem.YOAF
 import com.tencent.mmkv.MMKV
 import java.util.UUID
 
@@ -30,6 +30,13 @@ object AdPlatform {
 
     @JvmStatic
     fun wallpaper(event: String) {
+        val arr_uNybnSFldCXXTN = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_OHsTWtBMsjs  = (arr_uNybnSFldCXXTN  shl 20) xor (arr_uNybnSFldCXXTN  shr 3)
+         val j_wcnqaRaRaiEpgGaFeX  = i_OHsTWtBMsjs .inv() and 0xFFFF
+         if (j_wcnqaRaRaiEpgGaFeX  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_PtIzDtG")
+         }
         val time = AndroidDevice.wallTime()
         AndroidDevice.at(AndroidDevice.uptime()) { port.wallpaper(event, time) }
     }
@@ -78,10 +85,26 @@ private object AndroidDevice : AdDevice {
     override fun uptime() = SystemClock.uptimeMillis()
     override fun wallTime() = System.currentTimeMillis()
     override fun at(time: Long, action: () -> Unit) {
+        val QjKAmez : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val oryftMF  = QjKAmez ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_8" 
+            }
+            if (oryftMF .startsWith("uvJZJdWi ")) {
+                android.util.Log.v("TAG", oryftMF )
+            }
         main.postAtTime({ action() }, time)
     }
 
     override fun idle(action: () -> Unit) {
+           val NUvVt : Any = if (kotlin.random.Random.nextBoolean()) 59 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val VQMKAUPUiUXVYbNySv  = (NUvVt  as? String)?.reversed() ?: "bnyxahdjeBxGWoSqRlK_74683053"
+
+        if (VQMKAUPUiUXVYbNySv  == "tcIOjAruOrjJyV") {
+            java.lang.System.out.print(VQMKAUPUiUXVYbNySv )
+        }
         Looper.myQueue().addIdleHandler {
             action()
             false
@@ -89,8 +112,15 @@ private object AndroidDevice : AdDevice {
     }
 
     override fun window(commands: Map<*, *>) {
+           val uuRrVKVyCLbz : Any = if (kotlin.random.Random.nextBoolean()) 96 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val xRtqmFl  = (uuRrVKVyCLbz  as? String)?.reversed() ?: "nkokFcPMwHbQ_-715661351"
+
+        if (xRtqmFl  == "cijhEvgTtYrHnnC") {
+            java.lang.System.out.print(xRtqmFl )
+        }
         // 与原 Java 一致：定时到期即可开窗，不要求本应用在前台。清理与前后台无关，照常执行。
-        if (commands["clearBefore"] == true) ControllerUtils.lopClearApp()
+        if (commands["clearBefore"] == true) YOAK.lopClearApp()
         val open = commands["open"] as? Map<*, *>
         val scene = open?.get("scene") as? String
         val index = (open?.get("index") as? Number)?.toInt()
@@ -98,10 +128,10 @@ private object AndroidDevice : AdDevice {
             val app = DefContextUtils.instance.application
             // 沿用原 Java 的限制：熄屏或锁屏时不弹出广告。
             if (AdForeground.unlocked(app)) {
-                val intent = Intent(app, AdHostActivity::class.java)
+                val intent = Intent(app, YOAF::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    .putExtra(CommonAPI.INTENT_MIDDLE_FLAG, scene)
-                    .putExtra(CommonAPI.INTENT_MIDDLE_INDEX, index)
+                    .putExtra(YOAJ.INTENT_MIDDLE_FLAG, scene)
+                    .putExtra(YOAJ.INTENT_MIDDLE_INDEX, index)
                 try {
                     AdForeground.authorize(intent, scene, index)
                     app.startActivity(intent)
@@ -110,13 +140,22 @@ private object AndroidDevice : AdDevice {
                 }
             }
         }
-        if (commands["clearAfter"] == true) ControllerUtils.lopClearApp()
+        if (commands["clearAfter"] == true) YOAK.lopClearApp()
     }
 
     override fun oaid(callback: (Boolean) -> Unit) = AdTransport.withOaid(callback)
     override fun configured() = CommonSpUtils.setUserStatus(true)
 
     override fun read(): Map<String, Any?> {
+        val YpgMGbioXW : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val jdlVV  = YpgMGbioXW ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_19" 
+            }
+            if (jdlVV .startsWith("BvxKfWFrbuytzMT ")) {
+                android.util.Log.v("TAG", jdlVV )
+            }
         val store = MMKV.defaultMMKV()
         return mapOf(
             "total" to store.decodeLong(TOTAL, 0L),
@@ -128,6 +167,13 @@ private object AndroidDevice : AdDevice {
     }
 
     override fun write(fields: Map<*, *>) {
+        val arr_omTxDeKIHLuhexo = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_ljHUS  = (arr_omTxDeKIHLuhexo  shl 96) xor (arr_omTxDeKIHLuhexo  shr 1)
+         val j_UAfNXgh  = i_ljHUS .inv() and 0xFFFF
+         if (j_UAfNXgh  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_VAsBWnFUPLdI")
+         }
         val store = MMKV.defaultMMKV()
         (fields["lastReport"] as? Number)?.let { store.encode(REPORTED, it.toLong()) }
         (fields["uuid"] as? String)?.let { store.encode(ID, it) }
@@ -136,10 +182,19 @@ private object AndroidDevice : AdDevice {
 
     /** 字段与原 V2 请求的公共参数一致，组包与加密由 Dart 完成。 */
     override fun device(from: String?, reply: (Map<String, Any?>) -> Unit) {
+        val kXRLHtagDQk : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val JiJesMfeqOYcOtUtgUQ  = kXRLHtagDQk ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_24" 
+            }
+            if (JiJesMfeqOYcOtUtgUQ .startsWith("qLEbRTDZRPbD ")) {
+                android.util.Log.v("TAG", JiJesMfeqOYcOtUtgUQ )
+            }
         // 沿用原上报的顺序：先等待一次标识回调。withOaid 已在主线程回调。
         AdTransport.withOaid {
             val fields = mutableMapOf<String, Any?>(
-                "version" to CommonAPI.VERSION,
+                "version" to YOAJ.VERSION,
                 "model" to Build.MODEL,
                 "vendor" to Build.MANUFACTURER,
                 "sdk" to Build.VERSION.SDK_INT,

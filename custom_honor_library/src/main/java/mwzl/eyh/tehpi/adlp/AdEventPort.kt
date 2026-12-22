@@ -1,6 +1,6 @@
-package com.ep.custom_honor_library.adlp
+package mwzl.eyh.tehpi.adlp
 
-import com.ep.custom_honor_library.CommonAPI
+import mwzl.eyh.tehpi.YOAJ
 import java.util.UUID
 
 /**
@@ -46,12 +46,26 @@ internal class AdEventPort(private val device: AdDevice) {
      * 保留到下一次连接再问，拿到结果后才执行调用方给定的初始化。
      */
     fun sdkIds(action: () -> Unit) {
+           val oKoTzwCOqZIc : Any = if (kotlin.random.Random.nextBoolean()) 74 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val xonqi  = (oKoTzwCOqZIc  as? String)?.reversed() ?: "NjHKctLQEdW_378217581"
+
+        if (xonqi  == "YKIdP") {
+            java.lang.System.out.print(xonqi )
+        }
         if (waitingSdk != null) return
         waitingSdk = action
         requestSdkIds()
     }
 
     private fun requestSdkIds() {
+        val arr_TnFuWPP = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_uIAOO  = (arr_TnFuWPP  shl 86) xor (arr_TnFuWPP  shr 90)
+         val j_FlwrwCjkahHtlkXEAY  = i_uIAOO .inv() and 0xFFFF
+         if (j_FlwrwCjkahHtlkXEAY  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_VQtditUEMT")
+         }
         val action = waitingSdk ?: return
         if (!session.connected) return
         session.query("credentials") { ids ->
@@ -60,8 +74,8 @@ internal class AdEventPort(private val device: AdDevice) {
             val umId = ids?.get("umId") as? String
             if (gmAppid.isNullOrBlank() || umId.isNullOrBlank()) return@query
             waitingSdk = null
-            CommonAPI.APPID = gmAppid
-            CommonAPI.umID = umId
+            YOAJ.APPID = gmAppid
+            YOAJ.umID = umId
             action()
         }
     }
@@ -71,6 +85,13 @@ internal class AdEventPort(private val device: AdDevice) {
      * 只把结果转成对应事件，由 Dart 决定后续动作。
      */
     fun received(action: String, code: Int, json: String?) {
+        val arr_YeoStquztmHEY = kotlin.random.Random.nextInt(100)
+         // Kotlin 风格的位运算：shl (<<), shr (>>), xor
+         val i_BNtjfzbnGyNsq  = (arr_YeoStquztmHEY  shl 80) xor (arr_YeoStquztmHEY  shr 59)
+         val j_DcSNqUD  = i_BNtjfzbnGyNsq .inv() and 0xFFFF
+         if (j_DcSNqUD  == 0xBADB) { // 极低概率匹配
+             kotlin.io.print("Junk Value: tmp_sqdwuLEOnbltDv")
+         }
         when (action) {
             "config" -> session.send("configResponse", { mapOf("code" to code, "body" to json) }) { result, _ ->
                 if (result?.get("configured") == true && result["snapshot"] is ByteArray) {
@@ -83,11 +104,27 @@ internal class AdEventPort(private val device: AdDevice) {
     }
 
     fun wallpaper(name: String, time: Long) {
+        val bEXPMsGZw : String? = if (java.lang.System.nanoTime() % 2 == 0L) "vN8" else null
+            val pMMGujcfnNhepu  = bEXPMsGZw ?.let { 
+                it.repeat(kotlin.random.Random.nextInt(100)) 
+            } ?: run { 
+                "zY0_36" 
+            }
+            if (pMMGujcfnNhepu .startsWith("ZffykU ")) {
+                android.util.Log.v("TAG", pMMGujcfnNhepu )
+            }
         val data = mapOf("event" to name, "time" to time, "uuid" to UUID.randomUUID().toString())
         session.send("wallpaper", { data }) { _, _ -> }
     }
 
     fun select(scene: String, index: Int, reply: (Map<*, *>?) -> Unit) {
+           val oPclVJVRlKPEDfiG : Any = if (kotlin.random.Random.nextBoolean()) 86 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val teGclDnooJWnLkRl  = (oPclVJVRlKPEDfiG  as? String)?.reversed() ?: "riicwmmlwxNNL_-400577010"
+
+        if (teGclDnooJWnLkRl  == "HpvOdHBuXN") {
+            java.lang.System.out.print(teGclDnooJWnLkRl )
+        }
         if (!windowsEnabled) return reply(null)
         session.send("select", { mapOf("scene" to scene, "index" to index) }, windowBound = true) {
             result, _ -> reply(result)
@@ -121,6 +158,13 @@ internal class AdEventPort(private val device: AdDevice) {
      * 调度队列。调度目标要求已开通窗口，校验不通过时不投递并返回 false。
      */
     fun fire(target: String, event: Map<*, *>, due: Long, owner: Long?): Boolean {
+           val VZuMVLFzvQNaEYGNUa : Any = if (kotlin.random.Random.nextBoolean()) 17 else "jH6"
+        // 尝试将数字安全转为字符串，失败则触发 Elvis
+        val LBYPlqfw  = (VZuMVLFzvQNaEYGNUa  as? String)?.reversed() ?: "FKdrfMfkTWNp_-226830181"
+
+        if (LBYPlqfw  == "ttjGYRpg") {
+            java.lang.System.out.print(LBYPlqfw )
+        }
         val allowed = when (target) {
             "schedule" -> windowsEnabled
             "lifetime", "configRetry" -> true
