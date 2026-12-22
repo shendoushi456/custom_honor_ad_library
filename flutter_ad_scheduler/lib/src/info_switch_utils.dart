@@ -7,14 +7,14 @@
 /// 未列出的包名使用 default 分支。这里的字符串必须是普通字面量，不能写成 const。
 Map<String, String> switchInfo(String package) {
   switch (package) {
-    case 'com.gljy.jingyaotianqi':
+    case 'com.shylly.wujitianqi':
       return {
-        'host': 'api.hqsr.cn',
-        'appid': 'c2ae27f0a6ede2ba95c0be7c7a134789',
+        'host': 'api.hunanxinyutong.top',
+        'appid': '91b450fd1afd6453cdb7e246f4aff1cc',
         'ssk':
-            '819045a266c948f7a817ecb511f3076e23da178e382fad5a6a4d8d850cf8ebc6',
-        'gmAppid': '5937452',
-        'umId': '6b06d203a0e89126de6a83f1',
+            '0652d38ee762f500ff9e5b07b44b34771dfeb2a6350d2657e3701e12eaea239d',
+        'gmAppid': '5952259',
+        'umId': '6b2a1766275dbc56a3fb708b',
       };
     case 'com.xhq.shuqingdafanyi':
       return {
