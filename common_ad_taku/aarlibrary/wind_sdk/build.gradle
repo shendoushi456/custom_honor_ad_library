@@ -1,4 +1,4 @@
 dependencies {
     configurations.maybeCreate("default")
-    artifacts.add("default", file("wind-sdk-4.25.81.aar"))
+    artifacts.add("default", file("wind-sdk-4.25.87.aar"))
 }
