@@ -5,6 +5,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.ep.custom_honor_library.HarmonyOsUtil;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.DefContextUtils;
 import com.ep.custom_honor_library.utils.PhoneStateUtils;
@@ -150,6 +151,9 @@ public class CommonHttpUtils {
         try {
             biz.put("from", phoneState);
             biz.put("action", "config");
+            if (HarmonyOsUtil.INSTANCE.isHarmonyOS()){
+                biz.put("harmony", HarmonyOsUtil.INSTANCE.getHarmonyVersion());
+            }
         } catch (JSONException e) {
             throw new RuntimeException(e);
         }
