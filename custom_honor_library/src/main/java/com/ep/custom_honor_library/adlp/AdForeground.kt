@@ -10,7 +10,9 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import com.qja.mm.AdHostActivity
+import java.util.Collections
 import java.util.UUID
+import java.util.WeakHashMap
 
 /** 切换宿主或重启调度引擎时，旧会话的开窗交接凭据立即失效。 */
 internal class LaunchPermits(private val generation: () -> Long) {
@@ -51,22 +53,54 @@ internal class ForegroundWindows<T> {
 internal fun unlockedScreen(interactive: Boolean, keyguardLocked: Boolean, deviceLocked: Boolean) =
     interactive && !keyguardLocked && !deviceLocked
 
+/** 把前后台与亮屏锁屏状态组装成固定的键，供 Dart 排查日志使用。 */
+internal fun foregroundState(
+    background: Boolean,
+    interactive: Boolean,
+    keyguardLocked: Boolean,
+    deviceLocked: Boolean
+): Map<String, Any?> = mapOf(
+    "background" to background,
+    "interactive" to interactive,
+    "keyguardLocked" to keyguardLocked,
+    "deviceLocked" to deviceLocked,
+    "unlocked" to unlockedScreen(interactive, keyguardLocked, deviceLocked)
+)
+
 /** 仅保存在进程内，覆盖 Flutter 宿主、网页、广告容器以及 SDK 的 Activity。 */
 object AdForeground : Application.ActivityLifecycleCallbacks {
     private val windows = ForegroundWindows<Activity>()
     private val permits = LaunchPermits { AdPlatform.generation }
     private const val PERMIT = "com.ep.custom_honor_library.launch"
 
+    /**
+     * 已 start 且未 stop 的 Activity。用集合而不用计数，因为 onActivityDestroyed 会再次调用
+     * onActivityStopped；用弱引用避免持有 Activity。
+     */
+    private val started: MutableSet<Activity> = Collections.newSetFromMap(WeakHashMap<Activity, Boolean>())
+
     fun observe(application: Application) {
         application.registerActivityLifecycleCallbacks(this)
     }
 
-    /** 沿用原 Java 的限制：屏幕可交互且未上锁。熄屏或锁屏时不弹出广告。 */
-    internal fun unlocked(context: Context): Boolean = runCatching {
+    /** 亮屏与锁屏状态，读取失败时按不可交互且已上锁处理。 */
+    private fun screenLock(context: Context): Triple<Boolean, Boolean, Boolean> = runCatching {
         val power = context.getSystemService(PowerManager::class.java)
         val lock = context.getSystemService(KeyguardManager::class.java)
-        unlockedScreen(power.isInteractive, lock.isKeyguardLocked, lock.isDeviceLocked)
-    }.getOrDefault(false)
+        Triple(power.isInteractive, lock.isKeyguardLocked, lock.isDeviceLocked)
+    }.getOrDefault(Triple(false, true, true))
+
+    /** 沿用原 Java 的限制：屏幕可交互且未上锁。熄屏或锁屏时不弹出广告。 */
+    internal fun unlocked(context: Context): Boolean {
+        val (interactive, keyguardLocked, deviceLocked) = screenLock(context)
+        return unlockedScreen(interactive, keyguardLocked, deviceLocked)
+    }
+
+    /** 应用是否在后台以及亮屏锁屏状态。只供 Dart 排查日志，不参与开窗判断。 */
+    internal fun state(context: Context): Map<String, Any?> {
+        val (interactive, keyguardLocked, deviceLocked) = screenLock(context)
+        return foregroundState(started.isEmpty(), interactive, keyguardLocked, deviceLocked)
+    }
 
     private fun focused(owner: Activity): Boolean =
         !owner.isDestroyed && !owner.isFinishing && !owner.isInPictureInPictureMode &&
@@ -91,10 +125,15 @@ object AdForeground : Application.ActivityLifecycleCallbacks {
         Looper.myLooper() == Looper.getMainLooper() && AdPlatform.windowsEnabled &&
             owner.isCurrentRequest(requestId) && windows.isResumed(owner) && focused(owner)
 
-    override fun onActivityStarted(activity: Activity) = Unit
+    override fun onActivityStarted(activity: Activity) {
+        started += activity
+    }
     override fun onActivityResumed(activity: Activity) = windows.resume(activity)
     override fun onActivityPaused(activity: Activity) = windows.pause(activity)
-    override fun onActivityStopped(activity: Activity) = windows.stop(activity)
+    override fun onActivityStopped(activity: Activity) {
+        windows.stop(activity)
+        started -= activity
+    }
     override fun onActivityDestroyed(activity: Activity) = onActivityStopped(activity)
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit

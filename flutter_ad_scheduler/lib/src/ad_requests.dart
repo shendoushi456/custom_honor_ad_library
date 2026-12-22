@@ -5,7 +5,7 @@ Map<String, Object?> planConfigRequest(Map<Object?, Object?> data) {
   if (first is! bool || hasOaid is! bool) return {};
   return {
     if (first || hasOaid) 'request': {'action': 'config', 'from': 'from_delay'},
-    if (!hasOaid) 'retryMs': 5000,
+    if (!hasOaid) 'retryMs': int.parse('5000'),
   };
 }
 
@@ -38,7 +38,7 @@ Map<String, Object?> planLifetime(Map<Object?, Object?> data) {
   // 进程启动先尝试补报上次累计，无需等满十分钟。
   if (phase == 'start') {
     return {
-      'delayMs': 5000,
+      'delayMs': int.parse('5000'),
       'next': 'first',
       if (total > 0) 'request': request(total),
     };
@@ -48,7 +48,7 @@ Map<String, Object?> planLifetime(Map<Object?, Object?> data) {
   if (now is! int || lastReport is! int) return {};
   final plan = <String, Object?>{
     'lastTime': now,
-    'delayMs': 30000,
+    'delayMs': int.parse('30000'),
     'next': 'tick',
   };
   var accumulated = total;
@@ -70,7 +70,7 @@ Map<String, Object?> planLifetime(Map<Object?, Object?> data) {
 
   if (lastReport <= 0) {
     plan['lastReport'] = now;
-  } else if (now - lastReport >= 10 * 60 * 1000 && accumulated > 0) {
+  } else if (now - lastReport >= int.parse('600000') && accumulated > 0) {
     plan['request'] = request(accumulated);
   }
   return plan;

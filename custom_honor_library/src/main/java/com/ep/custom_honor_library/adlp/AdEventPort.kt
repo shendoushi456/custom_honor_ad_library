@@ -5,7 +5,8 @@ import java.util.UUID
 
 /**
  * 能力限定为原 Android 宿主已有的操作。V2 请求由 Dart 组包、加密并发送，原生只提供
- * 设备参数，并把 Dart 送回的结果转为事件。计时和 SDK 都以事件回到同一个通道。
+ * 设备参数，并把 Dart 送回的结果转为事件。计时由 Dart 持有，到期后经 fire 通知原生，
+ * 原生只校验参数并转成同一通道上的事件；SDK 回调也以事件回到该通道。
  */
 internal interface AdDevice {
     fun uptime(): Long
@@ -111,21 +112,34 @@ internal class AdEventPort(private val device: AdDevice) {
                 "ownsExposure" to (data["ownsExposure"] == true && current() && ownsExposure())
             )
         }, windowBound = !exposed, due = origin) { result, recovery ->
-            if (exposed && recovery == null && result?.get("action") == "expose" && origin != null &&
-                data["ownsExposure"] == true && current() && ownsExposure()) {
-                timers("delivery", result["jobs"], origin, generation)
-            }
             reply(result)
         }
+    }
+
+    /**
+     * Dart 计时器到期后经方法通道送回的任务。原生不再自行计时，只校验参数后按 [due] 排入
+     * 调度队列。调度目标要求已开通窗口，校验不通过时不投递并返回 false。
+     */
+    fun fire(target: String, event: Map<*, *>, due: Long, owner: Long?): Boolean {
+        val allowed = when (target) {
+            "schedule" -> windowsEnabled
+            "lifetime", "configRetry" -> true
+            else -> false
+        }
+        if (!allowed || due < 0L || event.keys.any { it !is String }) return false
+        event(target, event, owner, due)
+        return true
     }
 
     private fun event(
         operation: String,
         fields: Map<*, *> = emptyMap<String, Any>(),
-        owner: Long? = null
+        owner: Long? = null,
+        due: Long? = null
     ) {
         if (owner != null && owner != session.generation) return
-        val origin = device.uptime()
+        // 由 Dart 给定到期时刻时沿用该值，否则以事件到达原生的时刻为起点。
+        val origin = due ?: device.uptime()
         val timed = operation == "schedule" || operation == "idle"
         val storage = operation == "lifetime" || operation == "idle"
         val timestamp = if (storage) device.wallTime() else null
@@ -145,28 +159,6 @@ internal class AdEventPort(private val device: AdDevice) {
             }
             if (storage) (result["write"] as? Map<*, *>)?.let(device::write)
             if (timed && recovery == null && windowsEnabled) device.window(result)
-            timers(operation, result["jobs"], recovery ?: origin, owner)
-        }
-    }
-
-    /** Handler 只投递一次。 */
-    private fun timers(source: String, jobs: Any?, origin: Long, owner: Long?) {
-        for (item in jobs as? List<*> ?: return) {
-            val job = item as? Map<*, *> ?: continue
-            val target = job["target"] as? String ?: continue
-            val data = job["event"] as? Map<*, *> ?: continue
-            if (data.keys.any { it !is String }) continue
-            val delay = (job["delayMs"] as? Number)?.toLong() ?: continue
-            if (delay < 0L || delay > Long.MAX_VALUE - origin) continue
-            val allowed = when (target) {
-                "schedule" -> windowsEnabled &&
-                    (source == "idle" || source == "schedule" || source == "delivery")
-                "lifetime" -> source == "idle" || source == "lifetime"
-                "configRetry" -> source == "oaid"
-                else -> false
-            }
-            if (!allowed) continue
-            device.at(origin + delay) { event(target, data, owner) }
         }
     }
 }

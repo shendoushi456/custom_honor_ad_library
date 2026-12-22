@@ -1,6 +1,8 @@
-const _intervalScene = 'interval_ad';
-const _listScene = 'turn_time_one';
-const _minute = 60000;
+// 本文件列入混淆工具的凭据文件：字符串不放在 const 里，时间数值写成字符串后解析，
+// 使其进入字符串编码计划。
+final _intervalScene = 'interval_ad';
+final _listScene = 'turn_time_one';
+final _minute = int.parse('60000');
 
 typedef _Plan = Map<String, Object?>;
 typedef _Data = Map<Object?, Object?>;
@@ -22,53 +24,55 @@ Map<String, Object?> planAdStep(
   Map<Object?, Object?> event,
   Map<Object?, Object?> config,
 ) {
-  switch (event['kind']) {
-    case 'start':
-      return {
-        'clearBefore': config['fullLoaded'] != true,
-        'jobs': [
-          _job(0, 'interval'),
-          _job(20000, 'beginList'),
-          _job(5000, 'retry'),
-        ],
-      };
-    case 'interval':
-      final minutes = config['intervalMinutes'];
-      return {
-        'open': _open(_intervalScene),
-        if (minutes is int && minutes > 0)
-          'jobs': [_job(minutes * _minute, 'interval')],
-      };
-    case 'retry':
-      // 即便已经加载，本次仍先尝试展示，只停止后续重试。
-      final retry = config['fullLoaded'] != true;
-      return {
-        'open': _open(_intervalScene),
-        if (retry) 'clearAfter': true,
-        if (retry) 'jobs': [_job(10000, 'retry')],
-      };
-    case 'beginList':
-    case 'listStep':
-      return _listPlan(event, config);
-    case 'shown':
-    case 'advance':
-      final scene = event['scene'];
-      final index = event['index'];
-      if (scene is! String || scene.isEmpty || index is! int || index < 0) {
-        return {};
-      }
-      if (event['kind'] == 'advance') {
-        return {'clearBefore': true, 'open': _open(scene, index + 1)};
-      }
-      final seconds = config['closeSeconds'];
-      if (seconds is! int || seconds < 0) return {};
-      return {
-        'jobs': [
-          _job(seconds * 1000, 'advance', {'scene': scene, 'index': index}),
-        ],
-      };
-    default:
+  // 事件类型不用 switch 标签比较，标签里的字符串不会进入编码计划。
+  final kind = event['kind'];
+  if (kind == 'start') {
+    return {
+      'clearBefore': config['fullLoaded'] != true,
+      'jobs': [
+        _job(0, 'interval'),
+        _job(int.parse('20000'), 'beginList'),
+        _job(int.parse('5000'), 'retry'),
+      ],
+    };
+  } else if (kind == 'interval') {
+    final minutes = config['intervalMinutes'];
+    return {
+      'open': _open(_intervalScene),
+      if (minutes is int && minutes > 0)
+        'jobs': [_job(minutes * _minute, 'interval')],
+    };
+  } else if (kind == 'retry') {
+    // 即便已经加载，本次仍先尝试展示，只停止后续重试。
+    final retry = config['fullLoaded'] != true;
+    return {
+      'open': _open(_intervalScene),
+      if (retry) 'clearAfter': true,
+      if (retry) 'jobs': [_job(int.parse('10000'), 'retry')],
+    };
+  } else if (kind == 'beginList' || kind == 'listStep') {
+    return _listPlan(event, config);
+  } else if (kind == 'shown' || kind == 'advance') {
+    final scene = event['scene'];
+    final index = event['index'];
+    if (scene is! String || scene.isEmpty || index is! int || index < 0) {
       return {};
+    }
+    if (event['kind'] == 'advance') {
+      return {'clearBefore': true, 'open': _open(scene, index + 1)};
+    }
+    final seconds = config['closeSeconds'];
+    if (seconds is! int || seconds < 0) return {};
+    return {
+      'jobs': [
+        _job(seconds * int.parse('1000'), 'advance', {
+          'scene': scene,
+          'index': index,
+        }),
+      ],
+    };
+  } else {
+    return {};
   }
 }
 
@@ -95,7 +99,7 @@ _Plan _listPlan(_Data event, _Data config) {
   if (segment >= size) {
     return {
       'open': open,
-      'jobs': [_job(20000, 'beginList')],
+      'jobs': [_job(int.parse('20000'), 'beginList')],
     };
   }
 

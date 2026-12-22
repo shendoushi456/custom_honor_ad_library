@@ -1,7 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_ad_scheduler/flutter_ad_scheduler.dart';
+import 'package:flutter_ad_scheduler/src/ad_timers.dart';
 import 'package:flutter_ad_scheduler/src/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'ad_timers_fake.dart';
 
 const _config = <Object?, Object?>{
   'intervalMinutes': 1,
@@ -18,6 +21,10 @@ void main() {
     const channel = MethodChannel('jingyao/ad_schedule');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final fired = <Map>[];
+    // 模拟原生的 uptime。
+    var clock = 1000;
+    late FakeAdTimers fake;
 
     Future<Map> send(
       String operation,
@@ -30,6 +37,8 @@ void main() {
         'data': data,
         if (snapshot != null) 'snapshot': snapshot,
         if (missed != null) 'missedMs': missed,
+        'uptime': clock,
+        'generation': 1,
       });
       late Map result;
       await messenger.handlePlatformMessage(
@@ -43,43 +52,72 @@ void main() {
     addTearDown(() {
       messenger.setMockMethodCallHandler(channel, null);
       channel.setMethodCallHandler(null);
+      adTimersFactory = defaultAdTimers;
     });
     var ready = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {
-      expect(call.method, 'ready');
-      ready++;
-      expect(await send('initialize', {}), {'oaid': true});
-      final saved = await send('configResponse', {
-        'code': 0,
-        'body': {
-          'strategy': {'key': 'common'},
-        },
-      });
-      final start = await send('idle', {
-        'total': 0,
-        'sdk': 33,
-      }, snapshot: saved['snapshot']);
-      expect(start['clearBefore'], isTrue);
-      final first = (start['jobs'] as List).first as Map;
-      expect(first['delayMs'], 0);
-      expect(first['target'], 'schedule');
-      final tick = first['event'] as Map;
-      final live = await send('schedule', tick, snapshot: start['snapshot']);
-      expect(live['open'], {'scene': 'interval_ad', 'index': 0});
-      expect(await send('schedule', tick, missed: 0), {
-        'jobs': [
-          {'target': 'schedule', 'delayMs': 60000, 'event': tick},
-        ],
-      });
-      expect(await send('schedule', tick, missed: 5000000000), {
-        'jobs': [
-          {'target': 'schedule', 'delayMs': 40000, 'event': tick},
-        ],
-      });
-      return null;
+      switch (call.method) {
+        case 'ready':
+          ready++;
+          return null;
+        case 'fire':
+          fired.add(call.arguments as Map);
+          return null;
+        case 'state':
+          return {
+            'background': false,
+            'interactive': true,
+            'keyguardLocked': false,
+            'deviceLocked': false,
+            'unlocked': true,
+          };
+        case 'log':
+          return null;
+      }
+      fail('未预期的原生方法 ' + call.method);
     });
+    adTimersFactory = () => (fake = FakeAdTimers()).timers;
     await bindAdScheduler();
     expect(ready, 1);
+    expect(await send('initialize', {}), {'oaid': true});
+    final saved = await send('configResponse', {
+      'code': 0,
+      'body': {
+        'strategy': {'key': 'common'},
+      },
+    });
+    final start = await send('idle', {
+      'total': 0,
+      'sdk': 33,
+    }, snapshot: saved['snapshot']);
+    expect(start['clearBefore'], isTrue);
+    // 回包不再携带 jobs，首批任务登记在计时器里，时长即各自的延时。
+    expect(start.containsKey('jobs'), isFalse);
+    expect(fake.left, [0, 5000, 5000, 20000]);
+    // 零延时的首条任务到期后请原生投递。
+    fake.elapse(0);
+    expect(fired, [
+      {
+        'target': 'schedule',
+        'event': {'kind': 'interval'},
+        'due': 1000,
+      },
+    ]);
+    final tick = {'kind': 'interval'};
+    final live = await send('schedule', tick, snapshot: start['snapshot']);
+    expect(live['open'], {'scene': 'interval_ad', 'index': 0});
+    expect(live.containsKey('jobs'), isFalse);
+    expect(adTimers.pending.last.due, clock + 60000);
+    // 断线恢复不再回传 jobs，改为登记换算后的任务，并随补发的快照确认。
+    expect(await send('schedule', tick, missed: 0), {
+      'snapshot': isA<Uint8List>(),
+    });
+    expect(adTimers.pending.single.due, clock + 60000);
+    expect(await send('schedule', tick, missed: 5000000000), {
+      'snapshot': isA<Uint8List>(),
+    });
+    expect(adTimers.pending.single.due, clock + 40000);
+    expect(fired, hasLength(1));
   });
 
   test('长时间断连跳过整轮及恰好到期的任务，不执行清理和开窗', () {

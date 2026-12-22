@@ -28,7 +28,9 @@ class AdSchedulerSession internal constructor(
         val deadline: Long?,
         val due: Long?,
         val reply: (Map<*, *>?, Long?) -> Unit,
-        var recovering: Boolean
+        var recovering: Boolean,
+        /** 事件到达原生时的时钟，随每条消息交给 Dart，作为它计算到期时刻的起点。 */
+        val arrived: Long
     )
 
     private class Attempt(val id: Long, val deadline: Long, val recoveryTime: Long?)
@@ -39,7 +41,6 @@ class AdSchedulerSession internal constructor(
     private var serial = 0L
     private var pumping = false
     private var snapshot: ByteArray? = null
-    private var confirmed: ByteArray? = null
     internal var generation = 0L
         private set
 
@@ -55,12 +56,16 @@ class AdSchedulerSession internal constructor(
         port = next
         generation++
         active = null
-        confirmed = null
         val cancelled = queue.filter { it.deadline != null }
         queue.removeAll { it.deadline != null }
         queue.forEach { it.recovering = true }
         // 先作废所有旧编号，再通知容器收尾。回调可能同步提交其他事件。
         cancelled.forEach { it.reply(null, null) }
+        // Dart 的计时器随引擎销毁，新引擎至少要收到一条带快照的消息才会恢复任务。
+        // 排在末尾，让断连期间积压的真实事件先处理；回复不做任何事，不执行窗口指令。
+        if (next != null && snapshot != null) {
+            queue.addLast(Event("schedule", { emptyMap() }, null, null, { _, _ -> }, true, now()))
+        }
         pump()
         // 引擎就绪后才能向 Dart 查询 SDK 接入参数。
         if (next != null) onConnected?.invoke()
@@ -84,7 +89,7 @@ class AdSchedulerSession internal constructor(
     ) {
         if (windowBound && port == null) return reply(null, null)
         val deadline = if (windowBound) now() + TIMEOUT_MS else null
-        val event = Event(operation, data, deadline, due, reply, port == null)
+        val event = Event(operation, data, deadline, due, reply, port == null, now())
         queue.addLast(event)
         // 从原生事件到达时算起，前一条进程消息失联也不能让后面的窗口无限等待。
         if (deadline != null) {
@@ -113,10 +118,13 @@ class AdSchedulerSession internal constructor(
                 val base = if (recovery == null && event.due != null) event.due else time
                 val attempt = Attempt(++serial, event.deadline ?: base + TIMEOUT_MS, recovery)
                 val message = mutableMapOf<String, Any>(
-                    "operation" to event.operation, "data" to event.data()
+                    "operation" to event.operation, "data" to event.data(),
+                    // 到达时刻与当前代次交给 Dart，由它计算任务的到期时刻并识别过期任务。
+                    "uptime" to event.arrived, "generation" to generation
                 )
                 if (recovery != null) message["missedMs"] = (recovery - checkNotNull(event.due)).coerceAtLeast(0L)
-                if (snapshot !== confirmed) snapshot?.let { message["snapshot"] = it.copyOf() }
+                // 只要存在已确认快照，每条消息都携带，Dart 在任何一条消息上都能先恢复计时。
+                snapshot?.let { message["snapshot"] = it.copyOf() }
                 active = attempt
                 if (event.deadline == null) {
                     val waiting = WeakReference(attempt)
@@ -159,7 +167,6 @@ class AdSchedulerSession internal constructor(
         }
         queue.removeFirst()
         active = null
-        confirmed = snapshot
         if (bytes != null && !bytes.contentEquals(snapshot)) snapshot = bytes.copyOf()
         // SDK 可能在执行展示的同一个调用栈报告曝光，等当前回包提交完再处理。
         val nested = pumping

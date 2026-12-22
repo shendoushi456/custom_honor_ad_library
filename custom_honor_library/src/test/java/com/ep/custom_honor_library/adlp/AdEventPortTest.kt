@@ -4,7 +4,7 @@ import com.ep.custom_honor_library.CommonAPI
 import org.junit.Assert.*
 import org.junit.Test
 
-/** 使用真实事件通道、虚拟系统时钟和内存存储。只模拟 Dart 的单次回包、V2 结果及设备操作。 */
+/** 使用真实事件通道、虚拟系统时钟和内存存储。只模拟 Dart 的单次回包、V2 结果及设备操作；计时由 Dart 持有，到期后经 fire 送回。 */
 class AdEventPortTest {
     private class Device : AdDevice {
         var now = 0L
@@ -65,17 +65,20 @@ class AdEventPortTest {
     private val empty = emptyMap<String, Any>()
     private fun answer(result: Map<*, *> = empty) = replies.last()(result)
     private fun count(operation: String) = messages.count { it["operation"] == operation }
+    /** Dart 回包里的 jobs，原生不再读取，这里只用来证明它不会触发任何事件。 */
     private fun job(delay: Long, target: String = "schedule", data: Map<*, *> = mapOf("kind" to "interval")) =
         mapOf("delayMs" to delay, "target" to target, "event" to data)
+    private val interval = mapOf("kind" to "interval")
+    private val advance = mapOf("kind" to "advance", "scene" to "a", "index" to 2)
 
-    private fun configure(oaid: Map<*, *> = empty) {
+    private fun configure() {
         session.connect(engine)
         port.initialize()
         assertEquals("initialize", last["operation"])
         answer(mapOf("oaid" to true))
         assertEquals(mapOf("first" to true, "hasOaid" to false), data)
         assertTrue(device.requested.isEmpty())
-        answer(oaid)
+        answer()
         // Dart 完成 V2 配置请求后送回结果，原生只转成事件。
         assertTrue(device.requested.isEmpty())
         port.received("config", 0, "配置")
@@ -86,12 +89,12 @@ class AdEventPortTest {
         assertFalse(port.windowsEnabled)
     }
 
-    private fun start(vararg jobs: Map<*, *>) {
+    private fun start() {
         configure()
         device.idle()
         assertEquals("idle", last["operation"])
         assertArrayEquals(byteArrayOf(1), last["snapshot"] as ByteArray)
-        answer(mapOf("enableWindows" to true, "snapshot" to byteArrayOf(2), "jobs" to jobs.toList()))
+        answer(mapOf("enableWindows" to true, "snapshot" to byteArrayOf(2), "jobs" to listOf(job(1))))
         assertTrue(port.windowsEnabled)
     }
 
@@ -101,9 +104,61 @@ class AdEventPortTest {
             "exposedAt" to time, "time" to device.wallTime()
         ), session.generation, owns) {}
     }
-    private val next = mapOf("action" to "expose", "jobs" to listOf(
-        job(5000, data = mapOf("kind" to "advance", "scene" to "a", "index" to 2))
-    ))
+    private val next = mapOf("action" to "expose", "jobs" to listOf(job(5000, data = advance)))
+
+    @Test fun fireRejectsInvalidArgumentsWithoutTouchingTheChannel() {
+        configure()
+        val before = messages.size
+        // 窗口尚未开通时调度目标不合法，其余目标不受此限制。
+        assertFalse(port.fire("schedule", interval, 1L, null))
+        assertFalse(port.fire("unknown", interval, 1L, null))
+        assertFalse(port.fire("", interval, 1L, null))
+        assertFalse(port.fire("schedule", mapOf(1 to "x"), 1L, null))
+        assertFalse(port.fire("schedule", interval, -1L, null))
+        assertEquals(before, messages.size)
+        assertTrue(port.fire("configRetry", empty, 1L, null))
+        assertEquals(before + 1, messages.size)
+        // uptime 是事件到达原生的时刻，与 due 无关。
+        assertEquals(0L, last["uptime"])
+        assertEquals(session.generation, last["generation"])
+        answer(mapOf("oaid" to false))
+        answer()
+    }
+
+    @Test fun fireDeliversScheduleOnceWindowsAreEnabled() {
+        start()
+        // 回包里的 jobs 不由原生计时，到期后由 Dart 经 fire 送回。
+        device.until(6000L)
+        val before = messages.size
+        assertEquals(before, messages.size)
+        assertTrue(port.fire("schedule", interval, 6000L, null))
+        assertEquals(before + 1, messages.size)
+        assertEquals("schedule", last["operation"])
+        assertEquals(interval, data)
+        assertEquals(6000L, last["uptime"])
+        assertEquals(1L, last["generation"])
+        assertArrayEquals(byteArrayOf(2), last["snapshot"] as ByteArray)
+        assertFalse(last.containsKey("missedMs"))
+        answer(mapOf("open" to empty))
+        assertEquals(2, device.windows.size)
+    }
+
+    @Test fun fireWithStaleOwnerIsDropped() {
+        start()
+        val generation = session.generation
+        session.disconnect(engine)
+        session.connect(engine)
+        assertTrue(port.fire("schedule", advance, 6000L, generation))
+        assertTrue(port.fire("lifetime", mapOf("phase" to "success"), 6000L, generation))
+        // 重连后只有末尾的恢复事件，旧代次的任务没有投递。
+        assertEquals("schedule", last["operation"])
+        assertEquals(empty, data)
+        assertEquals(1, count("schedule"))
+        assertEquals(0, count("lifetime"))
+        answer()
+        assertTrue(port.fire("schedule", advance, 6000L, session.generation))
+        assertEquals(advance, data)
+    }
 
     @Test fun noAutonomousConfigurationOrScheduleWhenDartDeclines() {
         session.connect(engine)
@@ -121,11 +176,13 @@ class AdEventPortTest {
     }
 
     @Test fun configurationRetryIsOnlyTheOneRequestedByDart() {
-        configure(mapOf("jobs" to listOf(job(3749L, "configRetry", empty))))
+        configure()
+        // 配置重试由 Dart 计时到期后经 fire 送回，原生不自行计时。
         device.until(3748L)
         assertEquals(1, device.attempts)
-        device.until(3749L)
+        assertTrue(port.fire("configRetry", empty, 3749L, null))
         assertEquals("configRetry", last["operation"])
+        assertEquals(3748L, last["uptime"])
         answer(mapOf("oaid" to false))
         assertEquals(mapOf("first" to false, "hasOaid" to false), data)
         answer()
@@ -137,50 +194,63 @@ class AdEventPortTest {
     }
 
     @Test fun windowCommandsDoNotDependOnAForegroundWindow() {
-        start(job(0))
+        start()
         // 空闲事件开通后的指令先到达一次。
         assertEquals(1, device.windows.size)
-        device.until(0L)
+        assertTrue(port.fire("schedule", interval, 0L, null))
         assertEquals("schedule", last["operation"])
-        assertEquals(mapOf("kind" to "interval"), data)
+        assertEquals(interval, data)
+        assertEquals(0L, last["uptime"])
         assertArrayEquals(byteArrayOf(2), last["snapshot"] as ByteArray)
         device.until(120L)
         val reply = replies.last()
         val open = mapOf("scene" to "interval_ad", "index" to 0)
-        reply(mapOf("open" to open, "jobs" to listOf(job(1000))))
+        reply(mapOf("open" to open))
         // 同一事件只执行第一次回复的指令，晚到的回复不再开窗。
-        reply(mapOf("open" to mapOf("scene" to "later" to 0), "jobs" to listOf(job(1500))))
+        reply(mapOf("open" to mapOf("scene" to "later", "index" to 0)))
         assertEquals(listOf(null, open), device.windows.map { it["open"] })
-        device.until(999L)
         assertEquals(2, device.windows.size)
         device.until(1000L)
-        assertFalse(last.containsKey("snapshot"))
+        assertTrue(port.fire("schedule", interval, 1000L, null))
+        assertEquals(1000L, last["uptime"])
+        assertFalse(last.containsKey("missedMs"))
+        assertArrayEquals(byteArrayOf(2), last["snapshot"] as ByteArray)
         answer()
         assertEquals(3, device.windows.size)
-        device.until(1600L)
-        assertEquals(2, messages.count { it["operation"] == "schedule" })
+        assertEquals(2, count("schedule"))
     }
 
     @Test fun detachedEngineOnlyRecomputesFutureAlarms() {
-        start(job(1000L))
+        start()
+        // 排在未回复事件后面的到期任务在断连期间积压，重连后按原到期时刻计算延迟。
+        port.wallpaper("事件", device.wallTime())
+        assertTrue(port.fire("schedule", interval, 1000L, null))
         session.disconnect(engine)
         device.until(2500L)
         session.connect(engine)
+        assertEquals("wallpaper", last["operation"])
+        answer()
+        assertEquals("schedule", last["operation"])
         assertEquals(1500L, last["missedMs"])
-        answer(mapOf("clearBefore" to true, "jobs" to listOf(job(58500))))
+        assertEquals(0L, last["uptime"])
+        assertEquals(3L, last["generation"])
+        answer(mapOf("clearBefore" to true))
         // 恢复计算只排定未来时钟，不执行窗口指令。
         assertEquals(1, device.windows.size)
-        device.until(60999L)
-        assertEquals(1, messages.count { it["operation"] == "schedule" })
-        device.until(61000L)
+        // 队列末尾的恢复事件只携带快照，回复也不执行窗口指令。
+        assertEquals("schedule", last["operation"])
+        assertEquals(empty, data)
         assertFalse(last.containsKey("missedMs"))
-        answer()
-        assertEquals(2, device.windows.size)
+        assertEquals(2500L, last["uptime"])
+        assertArrayEquals(byteArrayOf(2), last["snapshot"] as ByteArray)
+        answer(mapOf("open" to empty))
+        assertEquals(1, device.windows.size)
     }
 
     @Test fun missedDeadlineInQueueDoesNotRunWindowCommands() {
-        start(job(100L))
+        start()
         port.wallpaper("事件", device.wallTime())
+        assertTrue(port.fire("schedule", interval, 100L, null))
         device.until(10100L)
         assertEquals("wallpaper", last["operation"])
         answer()
@@ -191,29 +261,35 @@ class AdEventPortTest {
     }
 
     @Test fun loadingPrecedesTimerWithoutChangingDueWindowOrDeadline() {
-        start(job(5000L))
+        start()
         device.until(4999L)
         port.callback(mapOf("event" to "loaded"), session.generation, { false }) {}
         device.until(5000L)
         assertEquals("delivery", last["operation"])
+        // 排在加载事件后面的到期任务沿用 Dart 给定的到期时刻，不因排队而延后。
+        assertTrue(port.fire("schedule", interval, 5000L, null))
         device.until(5050L)
         answer(mapOf("snapshot" to byteArrayOf(3), "action" to "show"))
         assertEquals("schedule", last["operation"])
+        assertFalse(last.containsKey("missedMs"))
+        assertEquals(5000L, last["uptime"])
         assertArrayEquals(byteArrayOf(3), last["snapshot"] as ByteArray)
         answer(mapOf("jobs" to listOf(job(10000))))
         assertEquals(2, device.windows.size)
-        device.until(14999L)
-        assertEquals(1, messages.count { it["operation"] == "schedule" })
         device.until(15000L)
-        assertEquals(2, messages.count { it["operation"] == "schedule" })
+        assertEquals(1, count("schedule"))
+        assertTrue(port.fire("schedule", interval, 15000L, null))
+        answer()
+        assertEquals(2, count("schedule"))
     }
 
     @Test fun sessionChangeInvalidatesLoadingAndQueuedWindow() {
-        start(job(50L))
+        start()
         val generation = session.generation
         val actions = mutableListOf<Map<*, *>?>()
         port.callback(mapOf("event" to "loaded"), generation, { false }) { actions.add(it) }
         val old = replies.last()
+        assertTrue(port.fire("schedule", interval, 50L, null))
         device.until(100L)
         session.disconnect(engine)
         session.connect(engine)
@@ -232,29 +308,37 @@ class AdEventPortTest {
         exposure(100L)
         device.until(320L)
         answer(next)
-        device.until(5099L)
-        assertEquals("delivery", last["operation"])
+        // 连播任务由曝光时刻起算，到期后由 Dart 经 fire 送回并绑定本次代次。
         device.until(5100L)
+        assertTrue(port.fire("schedule", advance, 5100L, session.generation))
         assertEquals("schedule", last["operation"])
         assertEquals("advance", data["kind"])
+        assertFalse(last.containsKey("missedMs"))
         session.disconnect(engine)
         session.connect(engine)
         answer(mapOf("clearBefore" to true))
+        assertEquals(1, device.windows.size)
+        answer(mapOf("open" to empty))
         assertEquals(1, device.windows.size)
     }
 
     @Test fun disconnectAfterExposureDoesNotReplayScheduledAdvance() {
         start()
+        val generation = session.generation
         exposure(0L)
-        answer(next)
         session.disconnect(engine)
         session.connect(engine)
-        device.until(6000L)
         assertEquals("delivery", last["operation"])
+        answer(next)
+        // 旧代次登记的连播任务在重连后到达，不投递给 Dart。曝光本身在重连后重新交给 Dart 一次。
+        assertTrue(port.fire("schedule", advance, 5000L, generation))
+        assertEquals(2, count("delivery"))
+        assertTrue(messages.filter { it["operation"] == "schedule" }.all { (it["data"] as Map<*, *>).isEmpty() })
     }
 
     @Test fun realExposureSurvivesReconnectButCannotOpenAnotherWindow() {
         start()
+        val generation = session.generation
         exposure(0L)
         val old = replies.last()
         val uuid = data["uuid"]
@@ -265,9 +349,10 @@ class AdEventPortTest {
         old(next)
         answer(next)
         device.until(6000L)
-        // 曝光在重连后重新交给 Dart，原生不再附带统计请求。
+        // 曝光在重连后重新交给 Dart，原生不再附带统计请求，也不重放旧代次的连播。
         assertEquals(2, count("delivery"))
-        assertEquals("delivery", last["operation"])
+        assertTrue(port.fire("schedule", advance, 5000L, generation))
+        assertEquals(0, messages.count { it["operation"] == "schedule" && !(it["data"] as Map<*, *>).isEmpty() })
     }
 
     @Test fun timeoutDuringExposureReportsOnlyOnceAndSuppressesLateAdvance() {
@@ -294,10 +379,13 @@ class AdEventPortTest {
     }
 
     @Test fun storageWritesAndActiveConfirmationOnlyComeFromDart() {
-        start(job(5000L, "lifetime", mapOf("phase" to "first")))
+        start()
         device.until(5000L)
+        assertTrue(port.fire("lifetime", mapOf("phase" to "first"), 5000L, null))
+        assertEquals("lifetime", last["operation"])
         assertEquals("first", data["phase"])
         assertEquals(device.wallTime(), data["now"])
+        assertEquals(5000L, last["uptime"])
         assertTrue(device.requested.isEmpty())
         answer(mapOf("write" to mapOf("total" to 19L)))
         assertEquals(19L, device.store["total"])
@@ -313,7 +401,8 @@ class AdEventPortTest {
     }
 
     @Test fun disallowedCommandsCannotOpenAWindowOrTriggerAnotherService() {
-        start(job(1L, "configRetry"), job(-1), job(2L, "unknown"))
+        start()
+        // 回包里的 jobs 由 Dart 自行计时，原生不读取。
         port.wallpaper("事件", device.wallTime())
         answer(mapOf("clearBefore" to true, "jobs" to listOf(job(1L))))
         device.until(11000L)

@@ -59,6 +59,14 @@ object AdPlatform {
     /** Dart 完成一次 V2 请求后交回结果，原生不再暂存、校验或发送请求。 */
     @JvmStatic
     fun received(action: String, code: Int, json: String?) = port.received(action, code, json)
+
+    /** Dart 计时器到期后交回的任务。参数不合法或窗口未开通时返回 false，不投递。 */
+    @JvmStatic
+    fun fire(target: String, event: Map<*, *>, due: Long, owner: Long?): Boolean = port.fire(target, event, due, owner)
+
+    /** 供 Dart 排查日志使用的前后台与锁屏状态，不参与任何开窗判断。 */
+    @JvmStatic
+    fun state(): Map<String, Any?> = AdForeground.state(DefContextUtils.instance.application)
 }
 
 private object AndroidDevice : AdDevice {

@@ -82,16 +82,30 @@ class AdSchedulerSessionTest {
         assertEquals(listOf(null), results)
     }
 
-    @Test fun businessMessagesCarryOnlyOperationAndData() {
+    @Test fun businessMessagesCarryOperationDataUptimeAndGeneration() {
         session.connect(port)
+        now = 5L
         oaid()
-        assertEquals(setOf("operation", "data"), messages.single().keys)
+        assertEquals(setOf("operation", "data", "uptime", "generation"), messages.single().keys)
+        assertEquals(5L, messages.single()["uptime"])
+        assertEquals(1L, messages.single()["generation"])
         replies.single()(empty)
         select()
-        assertEquals(setOf("operation", "data"), messages.last().keys)
+        assertEquals(setOf("operation", "data", "uptime", "generation"), messages.last().keys)
     }
 
-    @Test fun sendsOnlyChangedSnapshotsAndCopiesInBothDirections() {
+    @Test fun uptimeIsTheArrivalTimeNotTheDeliveryTime() {
+        session.connect(port)
+        oaid()
+        now = 7L
+        session.send("second", { empty }) { _, _ -> }
+        now = 20L
+        replies.first()(empty)
+        assertEquals("second", messages.last()["operation"])
+        assertEquals(7L, messages.last()["uptime"])
+    }
+
+    @Test fun everyMessageCarriesTheConfirmedSnapshotAndCopiesInBothDirections() {
         session.connect(port)
         oaid()
         select()
@@ -102,13 +116,17 @@ class AdSchedulerSessionTest {
         val copy = messages.last()["snapshot"] as ByteArray
         assertArrayEquals(byteArrayOf(7), copy)
         copy[0] = 1
+        // 快照未变化时同样携带。
         replies.last()(mapOf("snapshot" to byteArrayOf(7)))
-        select()
-        assertFalse(messages.last().containsKey("snapshot"))
+        session.send("third", { empty }) { _, _ -> }
+        assertArrayEquals(byteArrayOf(7), messages.last()["snapshot"] as ByteArray)
+        replies.last()(empty)
+        // 回包不带快照时已确认的快照保留。
+        session.send("fourth", { empty }) { _, _ -> }
+        assertArrayEquals(byteArrayOf(7), messages.last()["snapshot"] as ByteArray)
         replies.last()(empty)
         session.disconnect(port)
         session.connect(port)
-        select()
         assertArrayEquals(byteArrayOf(7), messages.last()["snapshot"] as ByteArray)
     }
 
@@ -201,5 +219,53 @@ class AdSchedulerSessionTest {
         assertEquals(10001L, messages.last()["missedMs"])
         replies.last()(empty)
         assertEquals(listOf(10001L), committed)
+    }
+
+    @Test fun reconnectWithConfirmedSnapshotAppendsRecoveryEventAfterBackloggedOnes() {
+        session.connect(port)
+        oaid()
+        replies.last()(mapOf("snapshot" to byteArrayOf(7)))
+        val results = mutableListOf<String>()
+        session.send("first", { empty }) { result, _ -> results.add("first:" + result) }
+        session.send("second", { mapOf("kind" to "interval") }, due = 300L) { result, _ ->
+            results.add("second:" + result)
+        }
+        session.disconnect(port)
+        now = 1200L
+        session.connect(port)
+        assertEquals(listOf("first"), messages.drop(2).map { it["operation"] })
+        replies.last()(empty)
+        // 断连期间积压的到期事件按原到期时刻恢复，排在恢复事件之前。
+        assertEquals(listOf("first", "second"), messages.drop(2).map { it["operation"] })
+        assertEquals(900L, messages[3]["missedMs"])
+        assertEquals(0L, messages[3]["uptime"])
+        replies.last()(empty)
+        assertEquals(listOf("first", "second", "schedule"), messages.drop(2).map { it["operation"] })
+        val recovery = messages.last()
+        assertEquals(empty, recovery["data"])
+        assertFalse(recovery.containsKey("missedMs"))
+        assertEquals(1200L, recovery["uptime"])
+        assertEquals(3L, recovery["generation"])
+        assertArrayEquals(byteArrayOf(7), recovery["snapshot"] as ByteArray)
+        // 恢复事件的回复不回调任何调用方。
+        replies.last()(mapOf("open" to empty))
+        assertEquals(listOf("first:{}", "second:{}"), results)
+    }
+
+    @Test fun reconnectWithoutConfirmedSnapshotAppendsNoRecoveryEvent() {
+        session.connect(port)
+        oaid()
+        replies.last()(empty)
+        session.send("first", { empty }) { _, _ -> }
+        session.disconnect(port)
+        session.connect(port)
+        // 只重发断连时未回复的事件，末尾不排恢复事件。
+        assertEquals(listOf("first", "first"), messages.drop(1).map { it["operation"] })
+        assertFalse(messages.last().containsKey("snapshot"))
+        replies.last()(empty)
+        session.disconnect(port)
+        session.connect(port)
+        // 没有已确认快照时重连不发任何消息。
+        assertEquals(3, messages.size)
     }
 }
