@@ -9,9 +9,4 @@ public class GUtils {
     public static void setCommon(Application application){
         ControllerUtils.initDef(application);
     }
-
-    public static void eventTjWallpaper(String event){
-        ControllerUtils.eventTjWallpaper(event);
-    }
-
 }
