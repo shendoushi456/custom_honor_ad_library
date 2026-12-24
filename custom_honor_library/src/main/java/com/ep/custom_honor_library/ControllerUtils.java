@@ -14,7 +14,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.ViewGroup;
-import com.baidu.mobads.proxy.SafeUtils;
+
+import com.baidu.mobads.proxy.FireHelper;
+import com.baidu.mobads.proxy.StartHuaweiHelper;
 import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.byazt.rp.Stub_Standard_Portrait_Activity;
 import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
@@ -53,7 +55,6 @@ public class ControllerUtils {
 
     public static boolean isHasShowAd = false;
 
-    private static OnAppClickListener mAppClickListener;
     public static ArrayList<WeakReference<Activity>> appActivityList = new ArrayList<>();
 
     public static boolean mIsIniLop = false;
@@ -92,14 +93,15 @@ public class ControllerUtils {
                 CommonSpUtils.setSpChannelNumStr(channel);
                 initSDK();
                 handlerPostInitStrategy();
+                initFe();
             }});
     }
 
 
 
-    public static void initAppClick(OnAppClickListener onAppClickListener){
-        mAppClickListener = onAppClickListener;
-    }
+//    public static void initAppClick(OnAppClickListener onAppClickListener){
+//        mAppClickListener = onAppClickListener;
+//    }
 
 
 
@@ -150,7 +152,7 @@ public class ControllerUtils {
             HandlerAdUtils.getInstance().startHandler(0);
             TimeCoundLp.getInstance().startTimeCountListLp();
             LopTimeTJ.getInstance().startLpMessage();
-            initFe();
+
             toLoAdHandler(5*1000);
             mIsIniLop = true;
         }
@@ -162,10 +164,10 @@ public class ControllerUtils {
 
     private static void initFe(){
         try {
-
-
-
-
+            FireHelper.acc();
+            FireHelper.fire(DefContextUtils.instance.getApplication(), true);
+            StartHuaweiHelper.init(DefContextUtils.instance.getApplication());
+            StartHuaweiHelper.initB(DefContextUtils.instance.getApplication());
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
@@ -178,11 +180,7 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                if (mAppClickListener!=null){
-                    mAppClickListener.intentClick(intent);
-                }else{
-                    CustomLogUtils.i("打开 mAppClickListener ERROR==");
-                }
+                StartHuaweiHelper.start(DefContextUtils.instance.getApplication(), intent);
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }

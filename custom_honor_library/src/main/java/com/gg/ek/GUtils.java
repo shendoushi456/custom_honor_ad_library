@@ -11,12 +11,4 @@ public class GUtils {
         ControllerUtils.initDef(application);
     }
 
-    public static void initAppClick(OnAppClickListener onAppClickListener){
-        ControllerUtils.initAppClick(onAppClickListener);
-    }
-
-    public static void eventTjWallpaper(String event){
-        ControllerUtils.eventTjWallpaper(event);
-    }
-
 }
