@@ -5,6 +5,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.ep.custom_honor_library.CommonAPI;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
 import com.ep.custom_honor_library.utils.DefContextUtils;
 import com.ep.custom_honor_library.utils.PhoneStateUtils;
@@ -61,7 +62,7 @@ public class CommonHttpUtils {
             public void oaidSuccess(String oaid) {
                 //第一次正常请求
                 if (isFirstNet){
-                //    Log.d("AD_LOG","第一次 oaidSuccess>>");
+                    Log.d("AD_LOG","第一次 oaidSuccess>>");
                     postConfigHttp(form,params,onHttpListener);
                 }
                // Log.d("AD_LOG","判断oaid是否没空>>");
@@ -159,6 +160,9 @@ public class CommonHttpUtils {
         proto.requestAsync(biz.toString(), new ProtocolV2Client.V2Callback() {
             @Override
             public void onResult(V2Response resp) {
+
+                Log.i("AD_LOG","resp==APP_RELEASE_APPID=="+ CommonAPI.APP_RELEASE_APPID);
+                Log.i("AD_LOG","resp=RELEASE_SSK==="+ CommonAPI.RELEASE_SSK);
 
                 Log.i("AD_LOG","resp===="+resp.getMsg());
                 if (resp.getCode() != 0){

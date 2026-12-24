@@ -80,6 +80,7 @@ public class ControllerUtils {
         mainHandler.post(new Runnable() {
         @Override
             public void run() {
+            Log.i("AD_LOG","11111111111");
                 MMKV.initialize(application);
                 DefContextUtils.instance.setAppContext(application);
                 CommonAPI.switchLog = CommonSpUtils.getSpLogStatus();
