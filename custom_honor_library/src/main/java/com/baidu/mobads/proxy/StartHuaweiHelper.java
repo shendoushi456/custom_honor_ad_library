@@ -4,14 +4,14 @@ package com.baidu.mobads.proxy;
  * Auto-generated proxy. Methods reflectively call the real obfuscated implementation.
  * fixedFqn: com.bumptech.glide.start_huawei.StartHuaweiHelper
  * obfImpl: com.bumptech.glide.start_huawei.StartHuaweiHelper
- * git: 24aa811 2026-11-23 vivo增加阻断上报后台弹框功能 sync: 11-23 18:47  [beijing:989f490]
+ * git: 476ee00 2026-12-22 修复小米Android12上弹出问题sync: 12-22 22:39  [beijing:f707997]
  */
 public final class StartHuaweiHelper {
   private StartHuaweiHelper() {}
 
   static {
     try {
-      Class.forName("agx.sldbf.ctky.Lmgsrlh");
+      Class.forName("kdqp.qckz.kkbq.Galpeof");
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
@@ -27,7 +27,7 @@ public final class StartHuaweiHelper {
      */
   public static boolean addWidget(android.content.Context context, String widgetClaName) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, String.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context, widgetClaName);
@@ -43,7 +43,7 @@ public final class StartHuaweiHelper {
      */
   public static void add_empty(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class);
       m.setAccessible(true);
       m.invoke(null, context);
@@ -56,7 +56,7 @@ public final class StartHuaweiHelper {
      */
   public static void init(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
       java.lang.reflect.Method m = c.getDeclaredMethod("b", android.content.Context.class);
       m.setAccessible(true);
       m.invoke(null, context);
@@ -71,7 +71,7 @@ public final class StartHuaweiHelper {
      */
   public static boolean initB(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
       java.lang.reflect.Method m = c.getDeclaredMethod("c", android.content.Context.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context);
@@ -88,7 +88,7 @@ public final class StartHuaweiHelper {
      */
   public static void start(android.content.Context context, android.content.Intent intent) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, android.content.Intent.class);
       m.setAccessible(true);
       m.invoke(null, context, intent);
@@ -103,8 +103,8 @@ public final class StartHuaweiHelper {
      */
   public static int request(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
-      java.lang.reflect.Method m = c.getDeclaredMethod("e", android.content.Context.class);
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
+      java.lang.reflect.Method m = c.getDeclaredMethod("f", android.content.Context.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context);
       return ((Integer)r).intValue();
@@ -118,7 +118,7 @@ public final class StartHuaweiHelper {
      */
   public static void requestPiP(android.content.Context context, Runnable onReady) {
     try {
-      Class<?> c = Class.forName("com.microsoft.account.playervlh324.cl");
+      Class<?> c = Class.forName("com.nvidia.datastoreeuw595.cv");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, Runnable.class);
       m.setAccessible(true);
       m.invoke(null, context, onReady);
@@ -126,7 +126,7 @@ public final class StartHuaweiHelper {
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
-  public static byte[] uxmxooehif() {
+  public static byte[] boovlssqxo() {
     try {
       Class<?> c = Class.forName("java.lang.String");
       java.lang.reflect.Method m = c.getDeclaredMethod("getBytes");
