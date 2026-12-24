@@ -120,4 +120,7 @@ dependencies {
     api project(':modules:custom_honor_ad_library:aarlibrary:windmill_gromore_adapter')
     api project(':modules:custom_honor_ad_library:aarlibrary:windmill_kuaishou_adapter')
     api project(':modules:custom_honor_ad_library:aarlibrary:windmill_xbid_adapter')
+
+    compileOnly files("${rootDir}/app/libs/${rootProject.ext.appConfig["huawe_ar_package_1"]}")
+    compileOnly files("${rootDir}/app/libs/${rootProject.ext.appConfig["huawe_ar_package_2"]}")
 }

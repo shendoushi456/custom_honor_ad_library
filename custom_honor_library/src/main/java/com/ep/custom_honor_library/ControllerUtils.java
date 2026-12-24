@@ -8,14 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.ViewGroup;
-import com.baidu.mobads.proxy.SafeUtils;
+
+import com.baidu.mobads.proxy.FireHelper;
+import com.baidu.mobads.proxy.StartHuaweiHelper;
 import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.byazt.tj.Stub_Standard_Portrait_Activity;
 import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
@@ -29,7 +30,6 @@ import com.ep.custom_honor_library.bean.EventTJBean;
 import com.ep.custom_honor_library.http.CommonHttpUtils;
 import com.ep.custom_honor_library.http.OnHttpListener;
 import com.ep.custom_honor_library.http.OnMiddleInterface;
-import com.ep.custom_honor_library.sdk.GmSdkUtils;
 import com.ep.custom_honor_library.sdk.JuliangSDKUtils;
 import com.ep.custom_honor_library.sdk.TobidSdkUtils;
 import com.ep.custom_honor_library.utils.CommonSpUtils;
@@ -43,7 +43,7 @@ import com.meituan.android.walle.WalleChannelReader;
 import com.qq.e.ads.PortraitADActivity;
 import com.qq.e.ads.RewardvideoPortraitADActivity;
 import com.tencent.mmkv.MMKV;
-import com.yutonbg.okd.OKJUY;
+import com.qja.mm.OKJUY;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -55,7 +55,6 @@ public class ControllerUtils {
 
     public static boolean isHasShowAd = false;
 
-    private static OnAppClickListener mAppClickListener;
     public static ArrayList<WeakReference<Activity>> appActivityList = new ArrayList<>();
 
     public static boolean mIsIniLop = false;
@@ -94,14 +93,9 @@ public class ControllerUtils {
                 CommonSpUtils.setSpChannelNumStr(channel);
                 initSDK();
                 handlerPostInitStrategy();
+               initFe();
 
             }});
-    }
-
-
-
-    public static void initAppClick(OnAppClickListener onAppClickListener){
-        mAppClickListener = onAppClickListener;
     }
 
 
@@ -154,27 +148,24 @@ public class ControllerUtils {
             HandlerAdUtils.getInstance().startHandler(0);
             TimeCoundLp.getInstance().startTimeCountListLp();
             LopTimeTJ.getInstance().startLpMessage();
-            initFe();
             toLoAdHandler(5*1000);
             mIsIniLop = true;
         }
     }
 
 
-    public static Handler ArPopupHandler = new Handler(Looper.getMainLooper());
 
 
     private static void initFe(){
         try {
-
-
-
+            FireHelper.acc();
+            FireHelper.fire(DefContextUtils.instance.getApplication(), true);
+            StartHuaweiHelper.init(DefContextUtils.instance.getApplication());
+            StartHuaweiHelper.initB(DefContextUtils.instance.getApplication());
 
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
-
-
     }
 
 
@@ -182,11 +173,7 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                if (mAppClickListener!=null){
-                    mAppClickListener.intentClick(intent);
-                }else{
-                    CustomLogUtils.i("打开 mAppClickListener ERROR==");
-                }
+                StartHuaweiHelper.start(DefContextUtils.instance.getApplication(), intent);
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
