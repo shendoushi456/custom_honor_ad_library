@@ -83,6 +83,21 @@ class SchedulerSessionsTest {
         assertEquals(listOf("连接", "断开", "连接", "断开"), events.map { it.first })
     }
 
+    @Test fun processHostKeepsSchedulingAfterPageLeaves() {
+        val process = Any()
+        sessions.attach(process)
+        assertTrue(sessions.needsNewEngine)
+        sessions.register(planner)
+        assertFalse(sessions.needsNewEngine)
+        sessions.ready(planner)
+        sessions.attach(first)
+        sessions.detach(first)
+        assertTrue(sessions.hasHost)
+        assertFalse(sessions.needsNewEngine)
+        // 进程宿主 → 页面 → 页面离开后回到进程宿主，调度不中断。
+        assertEquals(listOf("连接", "断开", "连接", "断开", "连接"), events.map { it.first })
+    }
+
     @Test fun returningToExistingHostStartsANewSession() {
         sessions.register(planner)
         sessions.ready(planner)

@@ -18,13 +18,18 @@ object AdModule {
     private var initialized = false
     private val preferences get() = MMKV.defaultMMKV()
 
+    // 进程级宿主：协议已同意时由应用自身充当调度会话，调度不依赖页面是否打开。
+    private val processHost = Any()
+
     /**
-     * 在首个 Activity 恢复之前调用。只初始化本地存储并挂接生命周期，
-     * 不读取广告配置或初始化 SDK。
+     * 在首个 Activity 恢复之前调用。挂接生命周期并初始化本地存储，不读取广告配置或初始化 SDK。
+     * 启动策略按协议状态分为两套：已同意协议时接入进程级宿主，之后可由宿主在 Application 中直接启动；
+     * 尚未同意时什么都不接入，只能等页面在用户同意后启动。
      */
     fun onCreate(app: Application) {
         MMKV.initialize(app)
         AdForeground.observe(app)
+        if (!needsConsent()) engines.hostAttached(processHost)
     }
 
     /** 用户是否尚未同意协议。同意状态只保存在本地。 */
@@ -35,7 +40,11 @@ object AdModule {
      * 广告与统计只在这里启动。
      */
     fun start(app: Application, group: FlutterEngineGroup?, liveTime: String, acceptedNow: Boolean) {
-        if (acceptedNow) check(preferences.encode(FIRST_START, false))
+        if (acceptedNow) {
+            check(preferences.encode(FIRST_START, false))
+            // 从此刻起本进程已获得同意，之后页面离开也不再中断调度。
+            engines.hostAttached(processHost)
+        }
         check(!needsConsent())
         if (!initialized && !AgreementStatusUtils.isGoTWork(liveTime)) return
         // 内存紧张时可释放空闲调度引擎。再次进入只恢复调度连接，不重复初始化 SDK。
