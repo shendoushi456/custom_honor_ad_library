@@ -42,7 +42,7 @@ internal class AdEventPort(private val device: AdDevice) {
     fun device(from: String?, reply: (Map<String, Any?>) -> Unit) = device.device(from, reply)
 
     /**
-     * SDK 接入参数按包名由 Dart 提供。没有已就绪的引擎时等待，Dart 未给出有效结果时
+     * SDK 接入参数由 Dart 从宿主当前产品的配置中取出后提供。没有已就绪的引擎时等待，Dart 未给出有效结果时
      * 保留到下一次连接再问，拿到结果后才执行调用方给定的初始化。
      */
     fun sdkIds(action: () -> Unit) {

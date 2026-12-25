@@ -76,6 +76,12 @@ android {
 
 dependencies {
 
+    // 调度引擎与通道插件在广告库内接入 Flutter。嵌入库只在编译期使用，
+    // 版本与业务模块一致，运行时由宿主引入。
+    def flutterEngine = 'ef0cd000916d64fa0c5d09cc809fa7ad244a5767'
+    debugCompileOnly "io.flutter:flutter_embedding_debug:1.0.0-${flutterEngine}"
+    releaseCompileOnly "io.flutter:flutter_embedding_release:1.0.0-${flutterEngine}"
+
     compileOnly(fileTree("${rootProject.projectDir}/app/libs") {
         include("*.jar", "*.aar")
     })

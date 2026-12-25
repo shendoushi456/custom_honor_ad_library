@@ -5,6 +5,7 @@ import 'package:flutter_ad_scheduler/src/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'ad_timers_fake.dart';
+import 'credentials.dart';
 
 const _config = <Object?, Object?>{
   'intervalMinutes': 1,
@@ -77,7 +78,7 @@ void main() {
       fail('未预期的原生方法 ' + call.method);
     });
     adTimersFactory = () => (fake = FakeAdTimers()).timers;
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     expect(ready, 1);
     expect(await send('initialize', {}), {'oaid': true});
     final saved = await send('configResponse', {
@@ -264,7 +265,7 @@ void main() {
     }
   });
 
-  test('原生查询 SDK 接入参数时按包名返回，缺少包名使用默认值', () async {
+  test('原生查询 SDK 接入参数时返回宿主绑定的值，不读取包名', () async {
     const channel = MethodChannel('jingyao/ad_schedule');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -276,7 +277,7 @@ void main() {
       expect(call.method, 'ready');
       return null;
     });
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     Future<Map> ask(Map<Object?, Object?> args) async {
       late Map result;
       await messenger.handlePlatformMessage(
@@ -287,14 +288,11 @@ void main() {
       return result;
     }
 
-    expect(await ask({'package': 'com.szzsmy.qingyuyunxiangxianzhi'}), {
-      'gmAppid': '5865818',
-      'umId': '6a7fc727e87a8d65f0b81506',
+    // 包名不再参与查找，传入任何包名都只返回宿主绑定的两项。
+    expect(await ask({'package': 'com.shylly.wujitianqi'}), {
+      'gmAppid': testCredentials['gmAppid'],
+      'umId': testCredentials['umId'],
     });
-    expect(await ask(const {}), {'gmAppid': '3333', 'umId': '44444'});
-    expect(
-      (await ask({'package': 'com.example.other'})).keys,
-      containsAll(['gmAppid', 'umId']),
-    );
+    expect(await ask(const {}), await ask({'package': 'com.example.other'}));
   });
 }

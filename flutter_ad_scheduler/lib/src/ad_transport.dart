@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-import 'info_switch_utils.dart';
 import 'v2_crypto.dart';
 
 /// 把 V2 请求的排查日志交给原生打印。
@@ -54,6 +53,37 @@ Future<String> v2HttpSender(Uri uri, String body) async {
   }
 }
 
+/// 接入参数的五个固定字段：接口主机名、应用编号、密钥、穿山甲与友盟的应用标识。
+final credentialKeys = ['host', 'appid', 'ssk', 'gmAppid', 'umId'];
+
+/// 当前产品由宿主配置传入的接入参数。广告包不保存任何产品的参数。
+Map<String, String>? _credentials;
+
+/// 校验并保存宿主传入的接入参数。任一字段缺失或为空时抛出 [ArgumentError]。
+void bindCredentials(Map<String, String> credentials) {
+  final missing = [
+    for (final key in credentialKeys)
+      if (credentials[key]?.trim().isNotEmpty != true) key,
+  ];
+  if (missing.isNotEmpty) {
+    throw ArgumentError('缺少广告接入参数 ${missing.join(',')}');
+  }
+  _credentials = Map.unmodifiable(credentials);
+}
+
+/// 当前生效的接入参数。宿主尚未绑定时抛出 [StateError]，由调用方按请求失败处理。
+Map<String, String> get currentCredentials {
+  final bound = _credentials;
+  if (bound == null) throw StateError('广告接入参数尚未绑定');
+  return bound;
+}
+
+/// 原生 SDK 初始化所需的接入参数。
+Map<String, String> sdkCredentials() => {
+  'gmAppid': currentCredentials['gmAppid']!,
+  'umId': currentCredentials['umId']!,
+};
+
 /// 协议 V2 客户端：负责组包、加密、签名、发送与响应验签解密。
 class V2Client {
   V2Client({
@@ -84,8 +114,7 @@ class V2Client {
         return null;
       }
       v2Log(channel, '请求参数 oaid=${device['oaid']} action=$action');
-      final credentials =
-          _credentials ?? v2Credentials(device['package'] as String? ?? '');
+      final credentials = _credentials ?? currentCredentials;
       final merged = <String, Object?>{
         ...body,
         'version': device['version'],
@@ -161,7 +190,7 @@ class V2Client {
   }
 }
 
-/// 让 ad_api 能注入传输实现，默认按设备返回的包名取凭据并直连。
+/// 让 ad_api 能注入传输实现，默认使用宿主绑定的接入参数并直连。
 typedef V2ClientFactory = V2Client Function(MethodChannel channel);
 
 /// 当前传输工厂。测试可替换为不访问网络的实现，生产环境保持默认。

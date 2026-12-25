@@ -2,12 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_ad_scheduler/src/info_switch_utils.dart';
 import 'package:flutter_ad_scheduler/src/ad_transport.dart';
 import 'package:flutter_ad_scheduler/src/v2_crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// 仅用于本地测试的密钥，不是任何环境的真实凭据。
+// 仅用于本地测试的标识和密钥，不是任何环境的真实凭据。
 const _testPackage = 'com.example.test';
 const _secret =
     '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
@@ -258,41 +257,32 @@ void main() {
     expect(response?.code, 0);
   });
 
-  test('凭据按包名选择，未匹配的包名使用默认值', () {
-    expect(v2Credentials(_testPackage)['appid'], '1111111');
+  test('接入参数只来自宿主绑定，缺项或空值被拒绝', () async {
     expect(
-      v2Credentials('com.szzsmy.qingyuyunxiangxianzhi')['host'],
-      'api.zaosuancuo.cn',
+      () => bindCredentials({..._cred, 'gmAppid': '1'}),
+      throwsA(
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains('umId'),
+        ),
+      ),
     );
     expect(
-      v2Credentials('com.xhq.shuqingdafanyi')['host'],
-      'api.xinghanqing.com',
+      () => bindCredentials({..._cred, 'gmAppid': ' ', 'umId': '2'}),
+      throwsA(isA<ArgumentError>()),
     );
-    expect(
-      v2Credentials('com.xhq.shuqingdafanyi')['appid'],
-      isNot(v2Credentials('com.example.other')['appid']),
-    );
-    // SDK 接入参数与原 InfoSwitchUtils 逐项一致。
-    expect(sdkCredentials('com.szzsmy.qingyuyunxiangxianzhi'), {
-      'gmAppid': '5865818',
-      'umId': '6a7fc727e87a8d65f0b81506',
+    bindCredentials({..._cred, 'gmAppid': '1000000', 'umId': 'test-um-id'});
+    expect(currentCredentials.keys, credentialKeys);
+    expect(sdkCredentials(), {
+      'gmAppid': '1000000',
+      'umId': 'test-um-id',
     });
-    expect(sdkCredentials('com.xhq.shuqingdafanyi')['gmAppid'], '5946033');
-    expect(sdkCredentials('com.example.other'), {
-      'gmAppid': '3333',
-      'umId': '44444',
-    });
-    // 每个 V2 凭据集都同时提供 SDK 接入参数。
-    for (final package in [
-      'com.szzsmy.qingyuyunxiangxianzhi',
-      'com.xhq.shuqingdafanyi',
-      'com.example.other',
-    ]) {
-      expect(
-        v2Credentials(package).keys,
-        containsAll(['host', 'appid', 'ssk', 'gmAppid', 'umId']),
-      );
-    }
+    // 绑定后不可被调用方改动，默认传输与原生查询读取的是同一份参数。
+    expect(
+      () => currentCredentials['host'] = 'changed.test',
+      throwsUnsupportedError,
+    );
   });
 
   test('业务码沿用原 optInt 语义：数字字符串可解析，缺失或非数字按 -1', () async {

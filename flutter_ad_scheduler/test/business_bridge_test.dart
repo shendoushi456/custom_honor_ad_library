@@ -7,6 +7,7 @@ import 'package:flutter_ad_scheduler/src/ad_transport.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'ad_timers_fake.dart';
+import 'credentials.dart';
 
 const _first = {'scene': 'interval_ad', 'index': 0};
 const _now = 1780000000123;
@@ -181,7 +182,7 @@ void main() {
     });
     v2ClientFactory = (channel) => _FakeClient(channel, requests, responses);
     adTimersFactory = () => (fake = FakeAdTimers()).timers;
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
   });
 
   tearDown(() {
@@ -472,7 +473,7 @@ void main() {
     }, snapshot: segment['snapshot']);
     final saved = loaded['snapshot'] as Uint8List;
     expect(savedPending(saved), hasLength(1));
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     // 冷启动：新引擎的计时器为空，直到消息带来已确认的快照。
     expect(adTimers.tasks, isEmpty);
     expect(await send('schedule', {'kind': 'interval'}), isEmpty);
@@ -724,7 +725,7 @@ void main() {
       'write': {'total': 0, 'uuid': '新编号', 'lastReport': later + 1},
     });
     expect(requests.length, 2);
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     expect(await send('lifetime', {..._storage, 'phase': 'tick'}), isEmpty);
     final next = await send('lifetime', {
       ..._storage,
@@ -824,7 +825,7 @@ void main() {
     ];
     final bytes = utf8.encode(jsonEncode(saved));
     // 新引擎在 20 秒后收到该快照：interval、retry、存活首报与配置重试已到期，beginList 尚未到期。
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     clock = 20000;
     final reply = await send('initialize', {}, snapshot: bytes);
     expect(reply['oaid'], isTrue);
@@ -961,7 +962,7 @@ void main() {
 
   test('新引擎的第一条消息即使快照里有连播任务也不恢复', () async {
     final state = await exposeWithAdvance();
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     expect(adTimers.tasks, isEmpty);
     final reply = await send(
       'schedule',
@@ -1077,13 +1078,13 @@ void main() {
       {'target': 'configRetry', 'event': <Object?, Object?>{}, 'due': 6000},
     ]);
     // 新引擎在 3 秒后收到该快照：按剩余时长恢复。
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     clock = 3000;
     expect((await send('initialize', {}, snapshot: saved))['oaid'], isTrue);
     expect(fake.left, [3000]);
     expect(fired, isEmpty);
     // 已到期时在第一条消息上立即触发，带上原到期时刻。
-    await bindAdScheduler();
+    await bindAdScheduler(credentials: testCredentials);
     clock = 20000;
     expect((await send('initialize', {}, snapshot: saved))['oaid'], isTrue);
     expect(fired, [
