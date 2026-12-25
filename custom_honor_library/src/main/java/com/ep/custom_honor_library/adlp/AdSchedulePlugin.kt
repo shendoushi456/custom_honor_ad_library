@@ -8,7 +8,8 @@ import io.flutter.plugin.common.MethodChannel
  * 调度引擎与 Dart 之间的唯一通道，随广告库提供，宿主不需要再实现。
  *
  * 只接收就绪通知、设备参数查询、Dart 请求的排查日志、Dart 已完成的 V2 结果，
- * 以及 Dart 计时器到期后交回的任务。不能从通道直接开窗或指定任意网址，原生也不再发送 V2 请求。
+ * 以及 Dart 计时器到期后交回的任务。Dart 还会在广告逻辑启动前登记页面跳转能力，
+ * 这里只转交目标名称，不引用具体实现。不能从通道直接开窗或指定任意网址，原生也不再发送 V2 请求。
  */
 internal class AdSchedulePlugin(private val sessions: SchedulerSessions) : FlutterPlugin, AdPlanner {
     private lateinit var channel: MethodChannel
@@ -50,6 +51,17 @@ internal class AdSchedulePlugin(private val sessions: SchedulerSessions) : Flutt
                         return@setMethodCallHandler result.error("bad_args", "fire 参数不完整", null)
                     }
                     result.success(AdPlatform.fire(target, event, due, owner))
+                }
+                // Dart 在广告逻辑启动前登记并初始化页面跳转能力，目标由 Dart 给出，失败时返回 false。
+                "prepare" -> {
+                    val target = args?.get("target") as? String
+                    val method = args?.get("method") as? String
+                    val open = args?.get("open") as? String
+                    val service = args?.get("service") as? String
+                    if (args == null || target == null || method == null || open == null || service == null) {
+                        return@setMethodCallHandler result.error("bad_args", "prepare 参数不完整", null)
+                    }
+                    result.success(AdPlatform.prepare(target, method, open, service))
                 }
                 // 仅供 Dart 输出排查日志，不参与任何开窗判断。
                 "state" -> result.success(AdPlatform.state())

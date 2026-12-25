@@ -64,6 +64,22 @@ object AdPlatform {
     @JvmStatic
     fun fire(target: String, event: Map<*, *>, due: Long, owner: Long?): Boolean = port.fire(target, event, due, owner)
 
+    /**
+     * 广告逻辑启动前由 Dart 调用，登记并初始化页面的跳转能力，每个进程只执行一次。
+     * 失败时返回 false，不影响后续调度，只是原生不会打开广告页面。
+     */
+    @JvmStatic
+    fun prepare(target: String, method: String, open: String, service: String): Boolean = try {
+        AndroidDevice.prepare(target, method, open, service)
+        true
+    } catch (error: LinkageError) {
+        Log.w("AdPlatform", "跳转能力加载失败 " + error.javaClass.simpleName)
+        false
+    } catch (error: RuntimeException) {
+        Log.w("AdPlatform", "跳转能力初始化失败 " + error.javaClass.simpleName)
+        false
+    }
+
     /** 供 Dart 排查日志使用的前后台与锁屏状态，不参与任何开窗判断。 */
     @JvmStatic
     fun state(): Map<String, Any?> = AdForeground.state(DefContextUtils.instance.application)
@@ -73,7 +89,11 @@ private object AndroidDevice : AdDevice {
     private const val TOTAL = "cunhuo_time"
     private const val REPORTED = "cunhuo_time:lastreport"
     private const val ID = "uu_idid"
+    private val bridge = AdNativeBridge()
     private val main = Handler(Looper.getMainLooper())
+
+    fun prepare(target: String, method: String, open: String, service: String) =
+        bridge.prepare(target, method, open, DefContextUtils.instance.application, service)
 
     override fun uptime() = SystemClock.uptimeMillis()
     override fun wallTime() = System.currentTimeMillis()
@@ -104,7 +124,8 @@ private object AndroidDevice : AdDevice {
                     .putExtra(CommonAPI.INTENT_MIDDLE_INDEX, index)
                 try {
                     AdForeground.authorize(intent, scene, index)
-                    app.startActivity(intent)
+                    // 跳转交给 Dart 登记的原生能力。失败时本次不开窗，后续调度照常进行。
+                    bridge.open(app, intent)
                 } catch (error: RuntimeException) {
                     Log.w("AdPlatform", "广告页面启动失败 " + error.javaClass.simpleName)
                 }

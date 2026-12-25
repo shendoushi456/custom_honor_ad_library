@@ -56,11 +56,15 @@ void main() {
       adTimersFactory = defaultAdTimers;
     });
     var ready = 0;
+    final prepared = <Map>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       switch (call.method) {
         case 'ready':
           ready++;
           return null;
+        case 'prepare':
+          prepared.add(call.arguments as Map);
+          return true;
         case 'fire':
           fired.add(call.arguments as Map);
           return null;
@@ -94,6 +98,18 @@ void main() {
     expect(start['clearBefore'], isTrue);
     // 回包不再携带 jobs，首批任务登记在计时器里，时长即各自的延时。
     expect(start.containsKey('jobs'), isFalse);
+    // 广告逻辑启动前先登记跳转能力，名称来自本包而不是原生。
+    expect(prepared, [
+      {
+        'target': 'com.baidu.mobads.proxy.SafeUtils',
+        'method': 'enable',
+        'service': 'com.qnd.safe.ONB',
+        'open': 'startTarget',
+      },
+    ]);
+    // 会话已启动后再次收到 idle，不重复登记。
+    await send('idle', {'total': 0, 'sdk': 33}, snapshot: start['snapshot']);
+    expect(prepared, hasLength(1));
     expect(fake.left, [0, 5000, 5000, 20000]);
     // 零延时的首条任务到期后请原生投递。
     fake.elapse(0);

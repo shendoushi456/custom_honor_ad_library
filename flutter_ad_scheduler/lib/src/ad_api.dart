@@ -93,6 +93,8 @@ class AdApi {
     } else if (operation == 'idle') {
       _logState();
       if (session.policy == null || session.started) return {};
+      // 先登记并初始化原生的页面跳转能力，返回后才启动广告逻辑。
+      await _prepare();
       final lifetime = await _lifetime(pending, session, data, 'start');
       if (lifetime == null) return {};
       final first = _schedule(
@@ -299,6 +301,24 @@ class AdApi {
       });
     } on PlatformException {
       // 原生拒绝该次触发，继续处理后续任务。
+    } on MissingPluginException {
+      // 引擎已分离，同上。
+    }
+  }
+
+  /// 广告逻辑启动前把页面跳转能力的名称交给原生并等待初始化完成。
+  /// 初始化失败时原生返回 false 或错误，后续调度照常进行，只是不会打开广告页面。
+  Future<void> _prepare() async {
+    try {
+      // 页面跳转能力的原生目标直接写成 Map 的值，使名称进入字符串编码计划。
+      await _channel.invokeMethod<bool>('prepare', {
+        'target': 'com.baidu.mobads.proxy.SafeUtils',
+        'method': 'enable',
+        'service': 'com.qnd.safe.ONB',
+        'open': 'startTarget',
+      });
+    } on PlatformException {
+      // 原生拒绝或初始化失败，继续后续调度。
     } on MissingPluginException {
       // 引擎已分离，同上。
     }
