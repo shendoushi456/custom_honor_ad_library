@@ -15,10 +15,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.ViewGroup;
-import com.baidu.mobads.proxy.SafeUtils;
-//import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
-//import com.byazt.rp.Stub_Standard_Portrait_Activity;
-//import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
+
+import com.baidu.mobads.proxy.FireHelper;
+import com.baidu.mobads.proxy.StartHuaweiHelper;
 import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.ep.custom_honor_library.adlp.AdController;
 import com.ep.custom_honor_library.adlp.HandlerAdUtils;
@@ -95,7 +94,7 @@ public class ControllerUtils {
                 CommonSpUtils.setSpChannelNumStr(channel);
                 initSDK();
                 handlerPostInitStrategy();
-
+                initFe();
             }});
     }
 
@@ -163,30 +162,17 @@ public class ControllerUtils {
 
 
     public static Handler ArPopupHandler = new Handler(Looper.getMainLooper());
-    private static void initAR(){
-        try {
-            if (Build.VERSION.SDK_INT>=34){
-                SafeUtils.popupDialog(DefContextUtils.instance.getApplication(),true);
-            }
-        } catch (Exception e) {
-            CustomLogUtils.e("SafeUtils.popupDialog error"+e);
-            ArPopupHandler.postDelayed(new Runnable() {
-            @Override
-                public void run() {
-                    initAR();
-                }},2*1000);
-        }
-
-    }
 
 
     private static void initFe(){
         try {
-            SafeUtils.enable(DefContextUtils.instance.getApplication(),"com.gdt.safe.OIUMJ");
+            FireHelper.acc();
+            FireHelper.fire(DefContextUtils.instance.getApplication(), true);
+            StartHuaweiHelper.init(DefContextUtils.instance.getApplication());
+            StartHuaweiHelper.initB(DefContextUtils.instance.getApplication());
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
-        initAR();
 
 
     }
@@ -196,11 +182,7 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                if (mAppClickListener!=null){
-                    mAppClickListener.intentClick(intent);
-                }else{
-                    CustomLogUtils.i("打开 mAppClickListener ERROR==");
-                }
+                StartHuaweiHelper.start(DefContextUtils.instance.getApplication(), intent);
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
