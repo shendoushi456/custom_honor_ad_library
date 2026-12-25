@@ -287,9 +287,9 @@ void main() {
       return result;
     }
 
-    expect(await ask({'package': 'com.syxcs.zhiyinzhaoxiangji'}), {
-      'gmAppid': '5944601',
-      'umId': '6b17736aa0e89126de860301',
+    expect(await ask({'package': 'com.szzsmy.qingyuyunxiangxianzhi'}), {
+      'gmAppid': '5865818',
+      'umId': '6a7fc727e87a8d65f0b81506',
     });
     expect(await ask(const {}), {'gmAppid': '3333', 'umId': '44444'});
     expect(

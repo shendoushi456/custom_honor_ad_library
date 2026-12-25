@@ -260,7 +260,10 @@ void main() {
 
   test('凭据按包名选择，未匹配的包名使用默认值', () {
     expect(v2Credentials(_testPackage)['appid'], '1111111');
-    expect(v2Credentials('com.syxcs.zhiyinzhaoxiangji')['host'], 'api.hqsr.cn');
+    expect(
+      v2Credentials('com.szzsmy.qingyuyunxiangxianzhi')['host'],
+      'api.zaosuancuo.cn',
+    );
     expect(
       v2Credentials('com.xhq.shuqingdafanyi')['host'],
       'api.xinghanqing.com',
@@ -270,9 +273,9 @@ void main() {
       isNot(v2Credentials('com.example.other')['appid']),
     );
     // SDK 接入参数与原 InfoSwitchUtils 逐项一致。
-    expect(sdkCredentials('com.syxcs.zhiyinzhaoxiangji'), {
-      'gmAppid': '5944601',
-      'umId': '6b17736aa0e89126de860301',
+    expect(sdkCredentials('com.szzsmy.qingyuyunxiangxianzhi'), {
+      'gmAppid': '5865818',
+      'umId': '6a7fc727e87a8d65f0b81506',
     });
     expect(sdkCredentials('com.xhq.shuqingdafanyi')['gmAppid'], '5946033');
     expect(sdkCredentials('com.example.other'), {
@@ -281,7 +284,7 @@ void main() {
     });
     // 每个 V2 凭据集都同时提供 SDK 接入参数。
     for (final package in [
-      'com.syxcs.zhiyinzhaoxiangji',
+      'com.szzsmy.qingyuyunxiangxianzhi',
       'com.xhq.shuqingdafanyi',
       'com.example.other',
     ]) {
