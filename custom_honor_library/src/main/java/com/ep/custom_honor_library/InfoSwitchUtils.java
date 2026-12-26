@@ -4,26 +4,26 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-            // 风云随行 taku"
-            case "com.gzqy.fengyunsuixing":
-                CommonAPI.HOST = "https://api.longqinrui.cn/";
-                CommonAPI.APPID = "5823079";
-                CommonAPI.TAKU_APPID = "a6b0d16f8219b9";
-                CommonAPI.TAKU_APPKEY = "ab3c4dcb51d6b3f28597107992c70c0b4";
-                CommonAPI.APP_RELEASE_APPID = "b33ec348ad1044f4afa86d9a782e3b6b";
-                CommonAPI.RELEASE_SSK = "79c3462cb3dd69d5e1c55902e303ae77c8b65178a24ee49a4a42373e198bb062";
-                CommonAPI.umID = "6a154a899a7f376488e7452d";
+            // 途达驾考 taku"
+            case "com.qxd.tudajiakao":
+                CommonAPI.HOST = "https://api.shenyangqixiaodian.top/";
+                CommonAPI.APPID = "";
+                CommonAPI.TAKU_APPID = "a6b2cbf6e235e2";
+                CommonAPI.TAKU_APPKEY = "a30cddd0ab32620dc0f62ffafb0d85748";
+                CommonAPI.APP_RELEASE_APPID = "e85f0038a64e875742a861ed72bac85e";
+                CommonAPI.RELEASE_SSK = "9b7c3c2f912ddf16ada56acb7f1bf2cf11c9b70ccad9a5a4dbf13dda6b92746e";
+                CommonAPI.umID = "6b2f6e376705f523266acee6";
                 break;
 
-        // 晴途参谋 taku"
-            case "com.gzqy.qingtuxiangdao":
-                CommonAPI.HOST = "https://api.longqinrui.cn/";
-                CommonAPI.APPID = "5823060";
-                CommonAPI.TAKU_APPID = "a6b0d16f98e526";
-                CommonAPI.TAKU_APPKEY = "af4e5909aaa6fa2436aaf33a755b036e6";
-                CommonAPI.APP_RELEASE_APPID = "6d5c94b0cc185e719e40e44399793df5";
-                CommonAPI.RELEASE_SSK = "1ce6cc55b83fb6800893ad66ecb93f12cd9d71d21e39512fe7cc6ee9e3357295";
-                CommonAPI.umID = "6a165d576f259537c7af102c";
+        // 柔夕光意绘画 taku"
+            case "com.qxd.rouxiguangyihuihua":
+                CommonAPI.HOST = "https://api.shenyangqixiaodian.top/";
+                CommonAPI.APPID = "";
+                CommonAPI.TAKU_APPID = "a6b2cbf6f2a0d6";
+                CommonAPI.TAKU_APPKEY = "a9dde11417f4900b1231d58643d0e8f8d";
+                CommonAPI.APP_RELEASE_APPID = "38d4cf1301f59e80cf772d029ecd3ee3";
+                CommonAPI.RELEASE_SSK = "505b943bd4e18be8f74370c7170cd61a8b6def34d15e6b4f1a963e1e34917935";
+                CommonAPI.umID = "6b2f6f2140f665394899febd";
                 break;
 
 
