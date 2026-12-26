@@ -36,10 +36,10 @@ object AdModule {
     fun needsConsent(): Boolean = preferences.decodeBool(FIRST_START, true)
 
     /**
-     * 协议同意后的入口。[liveTime] 是宿主配置的广告生效时间，[group] 是宿主的页面引擎组。
-     * 广告与统计只在这里启动。
+     * 协议同意后的入口。[liveTime] 是宿主配置的广告生效时间，[logEnabled] 是宿主配置的广告日志开关，
+     * [group] 是宿主的页面引擎组。广告与统计只在这里启动。
      */
-    fun start(app: Application, group: FlutterEngineGroup?, liveTime: String, acceptedNow: Boolean) {
+    fun start(app: Application, group: FlutterEngineGroup?, liveTime: String, logEnabled: Boolean, acceptedNow: Boolean) {
         if (acceptedNow) {
             check(preferences.encode(FIRST_START, false))
             // 从此刻起本进程已获得同意，之后页面离开也不再中断调度。
@@ -51,7 +51,7 @@ object AdModule {
         engines.ensure(app, checkNotNull(group) { "页面引擎组尚未创建，无法启动广告调度" })
         if (initialized) return
         initialized = true
-        preferences.encode("sp_log_status", true)
+        preferences.encode("sp_log_status", logEnabled)
         GUtils.setCommon(app)
     }
 
