@@ -4,16 +4,17 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-               // 云境瞬译翻译
-            case "com.shninet.yunjingshunyifanyi":
+               // 识页图鉴扫描
+            case "com.lygfjy.shiyetujiansaomiao":
                 CommonAPI.HOST = "https://api.fumanban.cn/";
-                CommonAPI.APPID = "5894305";
-                CommonAPI.SIGMOB_JL_APPID = "85726";
-                CommonAPI.APP_RELEASE_APPID = "eb9c21a3a7aa20876b1a8958e56b7406";
-                CommonAPI.RELEASE_SSK = "15b22c71a648cf8c07b648ec66d0e8594cfe8b6084200ea96018cf07d863e303";
-                CommonAPI.umID = "6af6d6246545637cd65defb4";
+                CommonAPI.APPID = "5899077";
+                CommonAPI.SIGMOB_JL_APPID = "85645";
+                CommonAPI.APP_RELEASE_APPID = "79d2ec38bd7b8baa12471a0be494d577";
+                CommonAPI.RELEASE_SSK = "06bd9f190467848fe09b1c8cb5f11d046b53350891be1c54ad50c6daed0bdde6";
+                CommonAPI.umID = "6af3e1826545637cd65019b3";
                 break;
         }
+
 
 
 
