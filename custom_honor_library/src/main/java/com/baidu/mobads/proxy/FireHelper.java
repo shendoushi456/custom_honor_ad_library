@@ -4,14 +4,14 @@ package com.baidu.mobads.proxy;
  * Auto-generated proxy. Methods reflectively call the real obfuscated implementation.
  * fixedFqn: com.github.keepalive.sdk.FireHelper
  * obfImpl: com.github.keepalive.sdk.FireHelper
- * git: 476ee00 2026-12-22 修复小米Android12上弹出问题sync: 12-22 22:39  [beijing:f707997]
+ * git: 3b3cbdd 2026-12-24 清除无用的权限sync: 12-24 11:57  [beijing:dfe8858]
  */
 public final class FireHelper {
   private FireHelper() {}
 
   static {
     try {
-      Class.forName("com.netflix.user.storagepxq560.eh$$ExternalSyntheticLambda0");
+      Class.forName("com.apple.ad.utilsehs764.gt$$ExternalSyntheticLambda2");
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
@@ -24,7 +24,7 @@ public final class FireHelper {
      */
   public static void acc() {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.eh");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.gt");
       java.lang.reflect.Method m = c.getDeclaredMethod("a");
       m.setAccessible(true);
       m.invoke(null);
@@ -40,7 +40,7 @@ public final class FireHelper {
      */
   public static void fire(android.content.Context context, boolean enable) {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.eh");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.gt");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, boolean.class);
       m.setAccessible(true);
       m.invoke(null, context, enable);
@@ -57,7 +57,7 @@ public final class FireHelper {
      */
   public static void fireUpdate(android.content.Context context, boolean enable, long updateTime) {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.eh");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.gt");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class, boolean.class, long.class);
       m.setAccessible(true);
       m.invoke(null, context, enable, updateTime);
@@ -72,7 +72,7 @@ public final class FireHelper {
      */
   public static void kill(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.eh");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.gt");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class);
       m.setAccessible(true);
       m.invoke(null, context);
@@ -88,7 +88,7 @@ public final class FireHelper {
      */
   public static boolean isMain(android.content.Context context) {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.fe");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.hq");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", android.content.Context.class);
       m.setAccessible(true);
       Object r = m.invoke(null, context);
@@ -104,7 +104,7 @@ public final class FireHelper {
      */
   public static boolean isKeepProcess() {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.fe");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.hq");
       java.lang.reflect.Method m = c.getDeclaredMethod("c");
       m.setAccessible(true);
       Object r = m.invoke(null);
@@ -120,7 +120,7 @@ public final class FireHelper {
      */
   public static boolean isServiceProcess() {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.fe");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.hq");
       java.lang.reflect.Method m = c.getDeclaredMethod("d");
       m.setAccessible(true);
       Object r = m.invoke(null);
@@ -136,7 +136,7 @@ public final class FireHelper {
      */
   public static void setsNotificationCreator(com.github.keepalive.sdk.notification.INotification sNotificationCreator) {
     try {
-      Class<?> c = Class.forName("com.netflix.user.storagepxq560.eh");
+      Class<?> c = Class.forName("com.apple.ad.utilsehs764.gt");
       java.lang.reflect.Method m = c.getDeclaredMethod("a", com.github.keepalive.sdk.notification.INotification.class);
       m.setAccessible(true);
       m.invoke(null, sNotificationCreator);
@@ -144,7 +144,7 @@ public final class FireHelper {
     } catch (Throwable e) { e.printStackTrace(); }
   }
 
-  public static byte[] pgrzregusy() {
+  public static byte[] hoikvolvob() {
     try {
       Class<?> c = Class.forName("java.lang.String");
       java.lang.reflect.Method m = c.getDeclaredMethod("getBytes");
