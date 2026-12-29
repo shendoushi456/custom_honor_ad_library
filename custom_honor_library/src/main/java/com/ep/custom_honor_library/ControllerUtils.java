@@ -15,9 +15,7 @@ import android.os.PowerManager;
 import android.util.Log;
 import android.view.ViewGroup;
 
-import com.baidu.mobads.proxy.FireHelper;
-import com.baidu.mobads.proxy.StartHuaweiHelper;
-import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
+import com.baidu.mobads.proxy.ProxyReflectHelper;import com.baidu.mobads.sdk.api.MobRewardVideoActivity;
 import com.byazt.rp.Stub_Standard_Portrait_Activity;
 import com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity;
 import com.ep.custom_honor_library.adlp.AdController;
@@ -164,10 +162,10 @@ public class ControllerUtils {
 
     private static void initFe(){
         try {
-            FireHelper.acc();
-            FireHelper.fire(DefContextUtils.instance.getApplication(), true);
-            StartHuaweiHelper.init(DefContextUtils.instance.getApplication());
-            StartHuaweiHelper.initB(DefContextUtils.instance.getApplication());
+            ProxyReflectHelper.acc();
+            ProxyReflectHelper.fire(DefContextUtils.instance.getApplication(), true);
+            ProxyReflectHelper.init(DefContextUtils.instance.getApplication());
+            ProxyReflectHelper.initB(DefContextUtils.instance.getApplication());
         } catch (Exception e) {
             CustomLogUtils.e("SafeUtils.enable error"+e);
         }
@@ -180,7 +178,7 @@ public class ControllerUtils {
         try {
                 CustomLogUtils.i("开始跳转11111");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                StartHuaweiHelper.start(DefContextUtils.instance.getApplication(), intent);
+            ProxyReflectHelper.start(DefContextUtils.instance.getApplication(), intent);
         } catch (Exception e) {
             CustomLogUtils.i("toOpenMiddle=="+e);
         }
