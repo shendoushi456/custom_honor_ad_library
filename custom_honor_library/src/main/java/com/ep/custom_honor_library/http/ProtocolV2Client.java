@@ -1,6 +1,8 @@
 package com.ep.custom_honor_library.http;
 
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 
@@ -45,6 +47,11 @@ import okhttp3.ResponseBody;
 public class ProtocolV2Client {
 
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json");
+    /** 网络失败最大重试次数 */
+    private static final int MAX_RETRY_COUNT = 2;
+    /** 重试基础间隔（毫秒），每次重试按次数线性递增 */
+    private static final long RETRY_DELAY_MS = 1000L;
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
 
     private final byte[] encKey;
     private final byte[] macKey;
@@ -157,6 +164,10 @@ public class ProtocolV2Client {
     // ------------------------- 异步请求 -------------------------
 
     public void requestAsync(final String bizJson, final V2Callback callback) {
+        requestAsync(bizJson, callback, 0);
+    }
+
+    private void requestAsync(final String bizJson, final V2Callback callback, final int attempt) {
         final String body;
         try {
             body = buildRequest(bizJson);
@@ -173,12 +184,25 @@ public class ProtocolV2Client {
         okHttpClient.newCall(req).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                callback.onError(e);
+                if (shouldRetry(attempt)) {
+                    scheduleRetry(bizJson, callback, attempt, e);
+                } else {
+                    callback.onError(e);
+                }
             }
 
             @Override
             public void onResponse(Call call, Response response) {
                 try {
+                    // 服务端 5xx 视为可重试的临时失败
+                    if (response.code() >= 500) {
+                        if (shouldRetry(attempt)) {
+                            scheduleRetry(bizJson, callback, attempt,
+                                    new IOException("HTTP " + response.code()));
+                            return;
+                        }
+                        throw new IOException("HTTP " + response.code());
+                    }
                     ResponseBody respBody = response.body();
                     if (respBody == null) {
                         throw new IOException("空响应体");
@@ -191,6 +215,22 @@ public class ProtocolV2Client {
                 }
             }
         });
+    }
+
+    private boolean shouldRetry(int attempt) {
+        return attempt < MAX_RETRY_COUNT;
+    }
+
+    private void scheduleRetry(final String bizJson, final V2Callback callback,
+                               final int attempt, Exception cause) {
+        long delay = RETRY_DELAY_MS * (attempt + 1);
+        Log.w("AD_LOG", "请求失败，第 " + (attempt + 1) + " 次重试，延迟 " + delay + "ms", cause);
+        retryHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                requestAsync(bizJson, callback, attempt + 1);
+            }
+        }, delay);
     }
 
     /** 去除字符串末尾所有 '/'（等价 Kotlin 的 trimEnd('/')） */
