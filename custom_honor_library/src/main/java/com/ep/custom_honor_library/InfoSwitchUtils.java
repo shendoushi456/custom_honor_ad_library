@@ -4,15 +4,15 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-            // 云岚途观天气	 taku"
-            case "com.shninet.yunlantuguanweather":
+            // 知行驾考	 taku"
+            case "com.jsth.zhixingjiakao":
                 CommonAPI.HOST = "https://api.fumanban.cn/";
-                CommonAPI.APPID = "5894299";
-                CommonAPI.TAKU_APPID = "a6af43b3c3e03e";
-                CommonAPI.TAKU_APPKEY = "a385250fe8fa503320e81cf562f625a9e";
-                CommonAPI.APP_RELEASE_APPID = "a5ed21720e0c90b01057c7ce44de90b7";
-                CommonAPI.RELEASE_SSK = "c1c6adbb41a10cc7493756e50bc9dee7d87a51077d67c6593852ee5e5b661c74";
-                CommonAPI.umID = "6af52dc0863270068cc66119";
+                CommonAPI.APPID = "5894832";
+                CommonAPI.TAKU_APPID = "a6b20ee737bb00";
+                CommonAPI.TAKU_APPKEY = "a4bd94fd93825fbb4e57b22c820f88334";
+                CommonAPI.APP_RELEASE_APPID = "5abddef5145fe757d6f944cdf081b4d9";
+                CommonAPI.RELEASE_SSK = "39dbc530c82bfb10afa5a29f7818175291c487332edb0d0b9dfec5894cd5167e";
+                CommonAPI.umID = "6b2a2546275dbc56a3fb7bf9";
                 break;
 
         }
