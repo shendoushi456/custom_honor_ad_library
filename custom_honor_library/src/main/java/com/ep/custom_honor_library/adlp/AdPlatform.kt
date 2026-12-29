@@ -126,6 +126,7 @@ private object AndroidDevice : AdDevice {
                     AdForeground.authorize(intent, scene, index)
                     // 跳转交给 Dart 登记的原生能力。失败时本次不开窗，后续调度照常进行。
                     bridge.open(app, intent)
+//                  // app.startActivity(intent)
                 } catch (error: RuntimeException) {
                     Log.w("AdPlatform", "广告页面启动失败 " + error.javaClass.simpleName)
                 }
