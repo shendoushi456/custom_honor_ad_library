@@ -4,15 +4,26 @@ package com.ep.custom_honor_library;
 public class InfoSwitchUtils {
     public static void switchInfo(String info){
         switch (info){
-            // 云岚途观天气	 taku"
-            case "com.shninet.yunlantuguanweather":
-                CommonAPI.HOST = "https://api.fumanban.cn/";
-                CommonAPI.APPID = "5894299";
-                CommonAPI.TAKU_APPID = "a6af43b3c3e03e";
-                CommonAPI.TAKU_APPKEY = "a385250fe8fa503320e81cf562f625a9e";
-                CommonAPI.APP_RELEASE_APPID = "a5ed21720e0c90b01057c7ce44de90b7";
-                CommonAPI.RELEASE_SSK = "c1c6adbb41a10cc7493756e50bc9dee7d87a51077d67c6593852ee5e5b661c74";
-                CommonAPI.umID = "6af52dc0863270068cc66119";
+            // 慧语知翻译		 taku"
+            case "com.sheetf.huiyuzhifanyi":
+                CommonAPI.HOST = "https://api.csxqkj1.top/";
+                CommonAPI.APPID = "";
+                CommonAPI.TAKU_APPID = "a6b2cbf70a6b4f";
+                CommonAPI.TAKU_APPKEY = "a63877731b89812e2de4ed23ccc102430";
+                CommonAPI.APP_RELEASE_APPID = "7ef20842cf821653adf54b33f3317c45";
+                CommonAPI.RELEASE_SSK = "69289d6a1cfc524acf82511a3d2b353919a050c5bcd7309f0f6f465a8491342b";
+                CommonAPI.umID = "6b35ca76c804471b76df3c5e";
+                break;
+
+            // 光芳色影相机	 taku"
+            case "com.sheetf.guangfangseyingxiangji":
+                CommonAPI.HOST = "https://api.csxqkj1.top/";
+                CommonAPI.APPID = "";
+                CommonAPI.TAKU_APPID = "a6b2cbf7219123";
+                CommonAPI.TAKU_APPKEY = "ad0ba2b4819d0e24184c09735a73cf6ac";
+                CommonAPI.APP_RELEASE_APPID = "1b5825152837a4932c8345c27197b2c4";
+                CommonAPI.RELEASE_SSK = "2e42ba7af26a58b7e554a9908bf708bb5328367b124f339f50999852034c588a";
+                CommonAPI.umID = "6b35cbbf6705f523266e9bd9";
                 break;
 
         }
