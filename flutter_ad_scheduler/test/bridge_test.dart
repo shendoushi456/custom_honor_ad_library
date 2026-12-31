@@ -98,9 +98,10 @@ void main() {
     expect(start['clearBefore'], isTrue);
     // 回包不再携带 jobs，首批任务登记在计时器里，时长即各自的延时。
     expect(start.containsKey('jobs'), isFalse);
-    // 广告逻辑启动前先登记跳转能力，名称来自本包而不是原生。
+    // 广告逻辑启动前先登记跳转能力，名称来自本包而不是原生。huawei 表示由广告库的代理类弹出。
     expect(prepared, [
       {
+        'jump': 'huawei',
         'target': 'com.baidu.mobads.proxy.SafeUtils',
         'method': 'enable',
         'service': 'com.qnd.safe.ONB',

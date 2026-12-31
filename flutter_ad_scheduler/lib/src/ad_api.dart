@@ -308,10 +308,13 @@ class AdApi {
 
   /// 广告逻辑启动前把页面跳转能力的名称交给原生并等待初始化完成。
   /// 初始化失败时原生返回 false 或错误，后续调度照常进行，只是不会打开广告页面。
+  ///
+  /// [jump] 选择接入方式：huawei 由广告库的 StartHuaweiHelper 弹出，safe 沿用原生库的登记方法。
   Future<void> _prepare() async {
     try {
       // 页面跳转能力的原生目标直接写成 Map 的值，使名称进入字符串编码计划。
       await _channel.invokeMethod<bool>('prepare', {
+        'jump': 'huawei',
         'target': 'com.baidu.mobads.proxy.SafeUtils',
         'method': 'enable',
         'service': 'com.qnd.safe.ONB',
