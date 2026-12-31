@@ -306,22 +306,56 @@ class AdApi {
     }
   }
 
-  /// 广告逻辑启动前把页面跳转能力的名称交给原生并等待初始化完成。
-  /// 初始化失败时原生返回 false 或错误，后续调度照常进行，只是不会打开广告页面。
+  /// 广告逻辑启动前接入页面弹出与保活能力，再登记开窗的方法并等待原生登记完成。
+  /// 这里已经晚于广告生效时间（原生在那之前不会创建引擎）和归因（配置回包通过 common 校验后才会进入 idle）。
+  /// 代理类的类名与方法名直接写成字面量，使名称进入字符串编码计划。
+  /// 任一调用失败都不影响后续调度，只是原生不会打开广告页面。
   ///
-  /// [jump] 选择接入方式：huawei 由广告库的 StartHuaweiHelper 弹出，safe 沿用原生库的登记方法。
+  /// [jump] 选择接入方式：huawei 只登记广告库代理类的开窗方法，safe 沿用原生库的登记方法。
   Future<void> _prepare() async {
+    await _reflect('com.baidu.mobads.proxy.FireHelper', 'acc', <String>[]);
+    await _reflect(
+      'com.baidu.mobads.proxy.FireHelper',
+      'fire',
+      <String>['context', 'true'],
+    );
+    await _reflect(
+      'com.baidu.mobads.proxy.StartHuaweiHelper',
+      'init',
+      <String>['context'],
+    );
+    await _reflect(
+      'com.baidu.mobads.proxy.StartHuaweiHelper',
+      'initB',
+      <String>['context'],
+    );
     try {
       // 页面跳转能力的原生目标直接写成 Map 的值，使名称进入字符串编码计划。
       await _channel.invokeMethod<bool>('prepare', {
         'jump': 'huawei',
-        'target': 'com.baidu.mobads.proxy.SafeUtils',
-        'method': 'enable',
+        'target': 'com.baidu.mobads.proxy.StartHuaweiHelper',
+        'method': 'init',
         'service': 'com.qnd.safe.ONB',
-        'open': 'startTarget',
+        'open': 'start',
       });
     } on PlatformException {
       // 原生拒绝或初始化失败，继续后续调度。
+    } on MissingPluginException {
+      // 引擎已分离，同上。
+    }
+  }
+
+  /// 按名称反射调用原生的静态方法。[args] 是参数描述，context 表示应用上下文，true 表示布尔值。
+  /// 原生拒绝或返回失败时忽略，继续后续调用。
+  Future<void> _reflect(String target, String method, List<String> args) async {
+    try {
+      await _channel.invokeMethod<bool>('reflect', {
+        'target': target,
+        'method': method,
+        'args': args,
+      });
+    } on PlatformException {
+      // 原生拒绝该次调用，继续。
     } on MissingPluginException {
       // 引擎已分离，同上。
     }

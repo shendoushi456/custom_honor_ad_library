@@ -63,4 +63,30 @@ class AdNativeBridgeTest {
         }
         assertEquals("原生失败", error.message)
     }
+
+    @Test fun registeredTargetOpensWithoutInitialization() {
+        val bridge = AdNativeBridge()
+        BridgeFixture.initialized = 0
+        bridge.register(target, "launch")
+        assertEquals(0, BridgeFixture.initialized)
+        assertTrue(bridge.open(context, "页面"))
+    }
+
+    @Test fun registerRejectsUnknownTarget() {
+        val bridge = AdNativeBridge()
+        assertThrows(ClassNotFoundException::class.java) {
+            bridge.register("missing.Proxy", "launch")
+        }
+        assertFalse(bridge.open(context, "页面"))
+    }
+
+    @Test fun callFindsStaticMethodByNameAndReturnsItsResult() {
+        BridgeFixture.initialized = 0
+        assertEquals(true, AdNativeBridge.call(target, "launch", listOf(context, "页面")))
+        AdNativeBridge.call(target, "init", listOf(context, "服务"))
+        assertEquals(1, BridgeFixture.initialized)
+        assertThrows(NoSuchMethodException::class.java) {
+            AdNativeBridge.call(target, "launch", listOf(context, "页面", "多余"))
+        }
+    }
 }

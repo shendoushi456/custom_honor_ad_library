@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import com.ep.custom_honor_library.utils.AgreementStatusUtils
 import com.gg.ek.GUtils
-import com.baidu.mobads.proxy.FireHelper
 import com.baidu.mobads.proxy.StartHuaweiHelper
 import com.tencent.mmkv.MMKV
 import io.flutter.embedding.engine.FlutterEngineGroup
@@ -37,7 +36,7 @@ object AdModule {
     /**
      * 由宿主在 attachBaseContext 中调用。本地存储提前就绪，并加载页面弹出能力的原生库。
      * 该包的清单组件由原生库在运行时提供，系统在 attachBaseContext 之后立即安装它们，
-     * 因此原生库必须在这里加载，不能等到协议同意之后。弹出与保活的实际调用仍在协议同意后才执行。
+     * 因此原生库必须在这里加载，不能等到协议同意之后。弹出与保活的实际调用由 Dart 在生效时间与归因之后发起。
      */
     fun onAttachBaseContext(app: Application) {
         StartHuaweiHelper.initVmp()
@@ -48,7 +47,8 @@ object AdModule {
 
     /**
      * 协议同意后的入口。[liveTime] 是宿主配置的广告生效时间，[logEnabled] 是宿主配置的广告日志开关，
-     * [group] 是宿主的页面引擎组。广告与统计只在这里启动。
+     * [group] 是宿主的页面引擎组。广告与统计只在这里启动。页面弹出与保活的初始化由 Dart 在生效时间
+     * 与归因都满足之后经通道反射调用，这里不再直接调用。
      */
     fun start(app: Application, group: FlutterEngineGroup?, liveTime: String, logEnabled: Boolean, acceptedNow: Boolean) {
         if (acceptedNow) {
@@ -66,18 +66,6 @@ object AdModule {
         initialized = true
         preferences.encode("sp_log_status", logEnabled)
         GUtils.setCommon(app)
-        startJumpAbility(app)
-    }
-
-    /**
-     * 协议同意后接入页面弹出与保活。原生库已在 attachBaseContext 加载，这里只做 SDK 初始化，
-     * 并且只在主进程执行。
-     */
-    private fun startJumpAbility(app: Application) {
-        FireHelper.acc()
-        FireHelper.fire(app, true)
-        StartHuaweiHelper.init(app)
-        StartHuaweiHelper.initB(app)
     }
 
     /** 页面引擎接入或离开时调用，参数是页面的独立标记。 */

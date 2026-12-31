@@ -1,7 +1,7 @@
 package com.ep.custom_honor_library.adlp
 
 import android.app.Application
-import android.util.Log
+import com.ep.custom_honor_library.utils.AdLog
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineGroup
@@ -28,7 +28,7 @@ internal class AdSchedulerEngines {
     fun ensure(app: Application, group: FlutterEngineGroup) {
         if (!sessions.needsNewEngine) return
         scheduler?.let {
-            Log.w(TAG, "上次调度引擎未就绪，当前宿主重新创建")
+            AdLog.i("AdSchedulerEngines 上次调度引擎未就绪，当前宿主重新创建")
             it.destroy()
         }
         val path = FlutterInjector.instance().flutterLoader().findAppBundlePath()
@@ -60,8 +60,6 @@ internal class AdSchedulerEngines {
     }
 
     private companion object {
-        const val TAG = "AdSchedulerEngines"
-
         // 业务包里只运行调度、不创建页面的 Dart 入口。
         const val ENTRY = "adSchedulerMain"
     }

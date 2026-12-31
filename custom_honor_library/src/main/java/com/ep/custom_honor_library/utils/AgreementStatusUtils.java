@@ -2,7 +2,6 @@ package com.ep.custom_honor_library.utils;
 
 import android.os.Build;
 import android.os.SystemClock;
-import android.util.Log;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -42,7 +41,7 @@ public class AgreementStatusUtils {
             try {
                 return SystemClock.currentNetworkTimeClock().millis();
             } catch (Exception e) {
-                Log.d(TAG, "getRealNetworkTime failed: " + e);
+                AdLog.INSTANCE.i(TAG + " getRealNetworkTime failed: " + e);
             }
         }
         return 0;
@@ -56,7 +55,7 @@ public class AgreementStatusUtils {
             try {
                 return SystemClock.currentGnssTimeClock().millis();
             } catch (Exception e) {
-                Log.d(TAG, "getGnssTimeMillis failed: " + e);
+                AdLog.INSTANCE.i(TAG + " getGnssTimeMillis failed: " + e);
             }
         }
         return 0;

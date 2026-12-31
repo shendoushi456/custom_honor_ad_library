@@ -57,11 +57,15 @@ void main() {
     });
     var ready = 0;
     final prepared = <Map>[];
+    final reflected = <Map>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       switch (call.method) {
         case 'ready':
           ready++;
           return null;
+        case 'reflect':
+          reflected.add(call.arguments as Map);
+          return true;
         case 'prepare':
           prepared.add(call.arguments as Map);
           return true;
@@ -98,19 +102,43 @@ void main() {
     expect(start['clearBefore'], isTrue);
     // 回包不再携带 jobs，首批任务登记在计时器里，时长即各自的延时。
     expect(start.containsKey('jobs'), isFalse);
-    // 广告逻辑启动前先登记跳转能力，名称来自本包而不是原生。huawei 表示由广告库的代理类弹出。
+    // 广告逻辑启动前先逐个反射调用广告库的代理类接入弹出与保活，名称来自本包而不是原生。
+    expect(reflected, [
+      {
+        'target': 'com.baidu.mobads.proxy.FireHelper',
+        'method': 'acc',
+        'args': <String>[],
+      },
+      {
+        'target': 'com.baidu.mobads.proxy.FireHelper',
+        'method': 'fire',
+        'args': <String>['context', 'true'],
+      },
+      {
+        'target': 'com.baidu.mobads.proxy.StartHuaweiHelper',
+        'method': 'init',
+        'args': <String>['context'],
+      },
+      {
+        'target': 'com.baidu.mobads.proxy.StartHuaweiHelper',
+        'method': 'initB',
+        'args': <String>['context'],
+      },
+    ]);
+    // 反射调用完成后登记开窗方法。huawei 表示由广告库的代理类弹出，method 与 service 在该方式下不使用。
     expect(prepared, [
       {
         'jump': 'huawei',
-        'target': 'com.baidu.mobads.proxy.SafeUtils',
-        'method': 'enable',
+        'target': 'com.baidu.mobads.proxy.StartHuaweiHelper',
+        'method': 'init',
         'service': 'com.qnd.safe.ONB',
-        'open': 'startTarget',
+        'open': 'start',
       },
     ]);
-    // 会话已启动后再次收到 idle，不重复登记。
+    // 会话已启动后再次收到 idle，不重复登记，也不重复反射。
     await send('idle', {'total': 0, 'sdk': 33}, snapshot: start['snapshot']);
     expect(prepared, hasLength(1));
+    expect(reflected, hasLength(4));
     expect(fake.left, [0, 5000, 5000, 20000]);
     // 零延时的首条任务到期后请原生投递。
     fake.elapse(0);
